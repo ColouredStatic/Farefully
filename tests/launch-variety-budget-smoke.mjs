@@ -227,7 +227,7 @@ assert.match(raw,/function chooseSwap\(id\)\{const candidate=allDinners\(\).find
 console.log('Farefully launch variety/budget checks passed: 7/14-day choices, strict exclusions, stale-price labels, model explanations, budget swap ranking.');
 
 const benchmark=JSON.parse(readFileSync(new URL('../docs/grocery-evidence/benchmark-2026-11-29.json',import.meta.url),'utf8'));
-assert.ok(benchmark.items.length>=50,'Expected broad benchmark audit');
+assert.ok(benchmark.items.length>=74,'Expected broad benchmark audit');
 assert.equal(new Set(benchmark.items.map(r=>r.ingredient)).size,benchmark.items.length);
 for(const row of benchmark.items){
  const actual=JSON.parse(run('JSON.stringify(P['+JSON.stringify(row.ingredient)+'])'));
