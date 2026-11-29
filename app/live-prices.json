@@ -289,22 +289,6 @@
   },
   {
     "retailer": "Aldi",
-    "canonicalIngredientId": "broccoli",
-    "productName": "Nature's Pick British Broccoli",
-    "packSize": "360g",
-    "price": 0.86,
-    "url": "https://www.aldi.co.uk/product/nature-s-pick-british-broccoli-000000000000339776",
-    "sourceUrl": "https://www.aldi.co.uk/products/fresh-food/vegetables/k/1588161416978050002",
-    "sourceType": "retailer-product",
-    "verificationStatus": "verified",
-    "observedAt": "2026-11-29T00:00:00Z",
-    "observationPrecision": "day",
-    "evidenceRef": "docs/grocery-evidence/2026-11-29-coverage.md#item-8",
-    "stockConfirmed": false,
-    "evidenceMethod": "Retailer-hosted search-index result dated today with explicit item and price; exact product identity corroborated"
-  },
-  {
-    "retailer": "Aldi",
     "canonicalIngredientId": "potatoes",
     "productName": "Nature's Pick British Baking Potatoes",
     "packSize": "2.5kg",
