@@ -80,6 +80,7 @@ assert.equal(run("hasFreshRetailerRows('Aldi')"),false,'October product prices c
 const snapshot=JSON.parse(readFileSync(new URL('../app/live-prices.json',import.meta.url),'utf8'));
 assert.ok(Array.isArray(snapshot),'Public feed must be a list');
 assert.ok(snapshot.every(row=>run("reviewedPriceObservation("+JSON.stringify(row)+")")),'Unverified records must never enter the public feed');
+for(const row of snapshot){const id=run('ingredientForLive('+JSON.stringify(row)+')');assert.equal(id,row.canonicalIngredientId,'Incorrect ingredient mapping: '+row.productName);assert.ok(run('parsePackQuantity('+JSON.stringify(row.packSize)+',P['+JSON.stringify(id)+'].u,'+JSON.stringify(row.productName)+')')>0,'Unusable pack: '+row.productName);assert.ok(row.stockConfirmed===false,'Listing must not claim local stock');}
 const fixture={retailer:'Aldi',productName:'Plain rice',packSize:'1kg',canonicalIngredientId:'rice',price:1,sourceUrl:'https://example.invalid/rice',sourceType:'retailer-product',verificationStatus:'verified',evidenceRef:'synthetic-test-only',observedAt:new Date().toISOString()};
 const old={...fixture,verificationStatus:undefined,sourceType:'retailer-listing',fetchedAt:new Date().toISOString()};
 assert.equal(run("latestRows("+JSON.stringify([old]) +").length"),0,'A fresh listing without verified observation must be rejected');
