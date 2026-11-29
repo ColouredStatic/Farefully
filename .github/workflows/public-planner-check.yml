@@ -16,7 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate public probe syntax before deployment
+        if: github.event_name == 'pull_request'
+        run: node --check scripts/check-public-release.mjs
       - name: Verify public assets without signing in
+        if: github.event_name == 'workflow_dispatch'
         run: |
           set -o pipefail
           node scripts/check-public-release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
