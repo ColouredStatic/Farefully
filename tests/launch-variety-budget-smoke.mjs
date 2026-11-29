@@ -21,7 +21,7 @@ vm.runInContext(stripped,ctx);
 const run=code=>vm.runInContext(code,ctx,{timeout:20000});
 run("FAREFULLY_FEATURES={plus:true,may_generate_14_day:true,paid_plan_limits_live:true,available:true}");
 assert.match(html,/id="basketBudgetInsights"/,'Basket should explain how estimates are assembled');
-assert.match(html,/app\.js\?v=1206/,'Release must invalidate the cached planner JavaScript');
+assert.match(html,/app\.js\?v=1207/,'Release must invalidate the cached planner JavaScript');
 assert.match(raw,/Model difference/,'Retailer model comparisons must not claim real savings');
 assert.match(raw,/x\.q\.matched>0/,'No recent-match badge without matched ingredient lines');
 assert.match(raw,/No current supermarket price matches/,'No real-time pricing claims from stale data');
@@ -238,3 +238,9 @@ for(const row of benchmark.items){
  assert.ok(row.benchmark+1e-9>=row.sourcePrice*row.modelPack/row.sourcePack,'No optimistic pack normalisation');
 }
 assert.ok(run('P.chicken.p')>=7,'Fresh chicken fallback must not use the obsolete £4.25/kg value');
+
+const fullAudit=JSON.parse(readFileSync(new URL('../docs/grocery-evidence/full-catalogue-2026-11-29.json',import.meta.url),'utf8'));
+assert.equal(fullAudit.items.length,250);
+assert.equal(new Set(fullAudit.items.map(x=>x.id)).size,250);
+assert.deepEqual(fullAudit.items.map(x=>x.id).sort(),JSON.parse(run('JSON.stringify(Object.keys(P))')).sort());
+for(const item of fullAudit.items){const model=JSON.parse(run('JSON.stringify(P['+JSON.stringify(item.id)+'])'));assert.equal(item.price,model.p);assert.equal(item.pack,model.pack);assert.equal(item.unit,model.u);assert.ok(model.p>0&&Number.isFinite(model.p));if(item.status==='historical-or-approximate-reference')assert.ok(item.price>=item.previousPrice,'Historical references must not reduce the budget');if(item.status==='unresolved-retained-estimate')assert.ok(!item.referenceUrl,'Unresolved entries must not pretend to have sources');}
