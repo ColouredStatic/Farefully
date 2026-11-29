@@ -34,3 +34,10 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify deployed campaign pages and reviewed grocery feed
+        run: |
+          for attempt in 1 2 3 4; do
+            if node scripts/check-public-release.mjs; then exit 0; fi
+            sleep 10
+          done
+          exit 1

@@ -53,10 +53,10 @@ const RECIPE_PHOTOS=Object.freeze({
 });
 const PANTRY_META={"eggs":["Eggs","Fridge",6],"milk":["Milk","Fridge",1000],"cheese":["Cheddar","Fridge",250],"ham":["Ham","Fridge",200],"chicken":["Chicken breast","Fridge",500],"beef":["Beef mince","Fridge",500],"sausages":["Sausages","Fridge",8],"bread":["Bread","Bakery",10],"wraps":["Wraps","Bakery",4],"naan":["Naan","Bakery",2],"rice":["Rice","Cupboard",500],"pasta":["Pasta","Cupboard",500],"spaghetti":["Spaghetti","Cupboard",500],"passata":["Passata","Cupboard",500],"beans":["Baked beans","Cupboard",420],"curry":["Curry sauce","Cupboard",250],"gravy":["Gravy","Cupboard",100],"tuna":["Tuna","Cupboard",145],"mayo":["Mayonnaise","Cupboard",250],"salsa":["Salsa","Cupboard",150],"cereal":["Cereal","Breakfast",250],"oats":["Oats","Breakfast",500],"potatoes":["Potatoes","Produce",1000],"onions":["Onions","Produce",500],"carrots":["Carrots","Produce",500],"peppers":["Peppers","Produce",3],"broccoli":["Broccoli","Produce",1],"bananas":["Bananas","Produce",4],"apples":["Apples","Produce",4],"peas":["Frozen peas","Freezer",500],"mixed":["Frozen mixed veg","Freezer",500],"fishfingers":["Fish fingers","Freezer",10],"yoghurts":["Yoghurts","Fridge",3],"popcorn":["Popcorn","Snacks",250],"biscuits":["Biscuits","Snacks",150]};let pantryCategory='All';
 
-const LIVE_DATASET_URL="live-prices.json?v=1198";
-const LIVE_CACHE_KEY='farefully_price_feed_cache_v5';
-const WEEKLY_OFFERS_URL='weekly-offers.json?v=1161';
-const WEEKLY_OFFERS_CACHE_KEY='farefully_weekly_offers_cache_v1';
+const LIVE_DATASET_URL="live-prices.json?v=1205";
+const LIVE_CACHE_KEY='farefully_price_feed_cache_v6';
+const WEEKLY_OFFERS_URL='weekly-offers.json?v=1205';
+const WEEKLY_OFFERS_CACHE_KEY='farefully_weekly_offers_cache_v2';
 let LIVE_ROWS=[];
 let WEEKLY_OFFER_ROWS=[];
 let OFFER_CACHE={key:'',offers:[],byIngredient:new Map()};
@@ -76,7 +76,7 @@ function normRetailer(v){
   return''
 }
 function liveProductName(row){return String(row?.name||row?.productName||row?.retailerProductName||row?.title||'')}
-function liveTimestamp(row){return Date.parse(row?.scrapedAt||row?.fetchedAt||row?.updatedAt||0)||0}
+function liveTimestamp(row){return Date.parse(row?.observedAt||row?.scrapedAt||row?.fetchedAt||row?.updatedAt||'')||0}
 function ingredientForLive(row){
   // Specific product descriptions override overly broad retailer tags.
   // Sweet potatoes must never be priced or recommended as ordinary potatoes;
@@ -149,9 +149,15 @@ function activeLivePrice(row){
   const choices=[];if(normal)choices.push(normal);if(activeOffer&&promo)choices.push(promo);if(activeOffer&&state.loyaltyPricing&&loyalty)choices.push(loyalty);
   return choices.length?Math.min(...choices):null
 }
+// Public feed admission requires a reviewed observation, not just a recent timestamp.
+function reviewedPriceObservation(row){
+ const t=Date.parse(row?.observedAt||''),source=String(row?.sourceUrl||'');
+ return row?.verificationStatus==='verified'&&row?.sourceType==='retailer-product'&&/^https:\/\//i.test(source)&&typeof row.evidenceRef==='string'&&row.evidenceRef.trim().length>0&&Number.isFinite(t)&&t<=Date.now()&&Number.isFinite(row.price)&&row.price>0&&!!row.packSize&&!!row.productName;
+}
 function latestRows(rows){
   const by={};
   for(const r of rows){
+    if(!reviewedPriceObservation(r))continue;
     const retailer=normRetailer(r.retailer),id=r.retailerProductId||r.matchKey||r.url||r.productUrl||liveProductName(r);
     if(!retailer||!id)continue;
     const key=retailer+'|'+id,ts=liveTimestamp(r);
@@ -170,7 +176,7 @@ function candidateRows(ingredient,retailer){
 }
 
 function offerIsActive(row){
-  const now=Date.now(),from=Date.parse(row.promoValidFrom||row.validFrom||0)||0,to=Date.parse(row.promoValidUntil||row.validUntil||0)||0;
+  const now=Date.now(),from=Date.parse(row.promoValidFrom||row.validFrom||'')||0,to=Date.parse(row.promoValidUntil||row.validUntil||'')||0;
   if(from&&now<from)return false;if(to&&now>to)return false;return true
 }
 function offerInfo(row){
@@ -234,14 +240,14 @@ function renderWeeklyOffers(){
 function rebuildAroundOffers(){const available=weeklyOffers(selectedRetailer());if(!available.length){showToast('No verified weekly offers are available for this shop yet');return}if(!state.useWeeklyOffers)state.useWeeklyOffers=true;build();render();go('plan');showToast('Fresh plan built with verified weekly offers in the mix')}
 async function refreshWeeklyOfferFile(force=false){
   try{
-    if(!force){const cached=JSON.parse(localStorage.getItem(WEEKLY_OFFERS_CACHE_KEY)||'null');if(cached&&Array.isArray(cached.rows)&&Date.now()-cached.savedAt<12*60*60*1000){WEEKLY_OFFER_ROWS=cached.rows;OFFER_CACHE.key='';return}}
-    const res=await fetch(WEEKLY_OFFERS_URL,{cache:'no-store'});if(!res.ok)throw new Error('weekly offer file '+res.status);const data=await res.json(),rows=Array.isArray(data)?data:(Array.isArray(data.offers)?data.offers:[]);WEEKLY_OFFER_ROWS=rows;localStorage.setItem(WEEKLY_OFFERS_CACHE_KEY,JSON.stringify({savedAt:Date.now(),rows}));OFFER_CACHE.key=''
-  }catch(e){try{const cached=JSON.parse(localStorage.getItem(WEEKLY_OFFERS_CACHE_KEY)||'null');if(cached?.rows?.length)WEEKLY_OFFER_ROWS=cached.rows}catch(_){}}
+    if(!force){const cached=JSON.parse(localStorage.getItem(WEEKLY_OFFERS_CACHE_KEY)||'null');if(cached&&Array.isArray(cached.rows)&&Date.now()-cached.savedAt<12*60*60*1000){WEEKLY_OFFER_ROWS=latestRows(cached.rows);OFFER_CACHE.key='';return}}
+    const res=await fetch(WEEKLY_OFFERS_URL,{cache:'no-store'});if(!res.ok)throw new Error('weekly offer file '+res.status);const data=await res.json(),rows=Array.isArray(data)?data:(Array.isArray(data.offers)?data.offers:[]);WEEKLY_OFFER_ROWS=latestRows(rows);localStorage.setItem(WEEKLY_OFFERS_CACHE_KEY,JSON.stringify({savedAt:Date.now(),rows:WEEKLY_OFFER_ROWS}));OFFER_CACHE.key=''
+  }catch(e){try{const cached=JSON.parse(localStorage.getItem(WEEKLY_OFFERS_CACHE_KEY)||'null');if(cached?.rows?.length)WEEKLY_OFFER_ROWS=latestRows(cached.rows)}catch(_){}}
 }
 async function refreshOfferData(force=false){await Promise.all([refreshWeeklyOfferFile(force),refreshLivePrices(force)]);OFFER_CACHE.key='';render();showToast('Offer data checked')}
 function loadCachedOfferData(){
   try{const cached=JSON.parse(localStorage.getItem(LIVE_CACHE_KEY)||'null');if(cached?.rows?.length)LIVE_ROWS=latestRows(cached.rows)}catch(_){}
-  try{const cached=JSON.parse(localStorage.getItem(WEEKLY_OFFERS_CACHE_KEY)||'null');if(cached?.rows?.length)WEEKLY_OFFER_ROWS=cached.rows}catch(_){}
+  try{const cached=JSON.parse(localStorage.getItem(WEEKLY_OFFERS_CACHE_KEY)||'null');if(cached?.rows?.length)WEEKLY_OFFER_ROWS=latestRows(cached.rows)}catch(_){}
   OFFER_CACHE.key=''
 }
 
@@ -295,7 +301,7 @@ async function refreshLivePrices(force=false){
 }
 function renderLiveStatus(){
   const box=document.getElementById('liveStatus'),txt=document.getElementById('liveStatusText');if(!box||!txt)return;
-  if(!LIVE_ROWS.length){box.classList.add('off');txt.textContent='Public product snapshot unavailable. Farefully uses household-entered prices where applicable and benchmark estimates elsewhere.';return}
+  if(!LIVE_ROWS.length){box.classList.add('off');txt.textContent='No independently checked public product prices are currently available. Farefully uses your entered pack prices where applicable and benchmark estimates elsewhere.';return}
   const ts=latestLiveTimestamp(),age=ts?Date.now()-ts:Infinity,when=ts?new Date(ts).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'unknown';
   if(age>7*24*60*60*1000){box.classList.add('off');txt.textContent='Verified product snapshot is out of date (last checked '+when+'). Unmatched prices use the benchmark model unless you have entered a personal pack price.';return}
   const fresh=LIVE_ROWS.filter(r=>liveRowFresh(r)&&r.inStock!==false&&r.available!==false&&activeLivePrice(r)>0);const stores=[...new Set(fresh.map(r=>normRetailer(r.retailer)).filter(Boolean))];if(!fresh.length||!stores.length){box.classList.add('off');txt.textContent='No usable fresh public product prices. Household-entered prices and benchmark estimates are used.';return}box.classList.remove('off');txt.textContent=fresh.length+' fresh product records across '+stores.join(', ')+' · newest '+when+' · household-entered prices take precedence; other unmatched items use benchmark estimates; checkout prices can change'
