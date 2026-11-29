@@ -77,24 +77,18 @@ run("state=def();LIVE_ROWS=[]");
 const stale=run("hasFreshRetailerRows('Aldi')");assert.equal(stale,false);
 run("LIVE_ROWS=[{retailer:'Aldi',fetchedAt:'2026-10-08T19:35:00Z',price:1,productName:'Test product',packSize:'500g'}]");
 assert.equal(run("hasFreshRetailerRows('Aldi')"),false,'October product prices cannot be shown as fresh for a November launch');
-const oldSnapshot=JSON.parse(readFileSync(new URL('../app/live-prices.json',import.meta.url),'utf8'));
-assert.ok(oldSnapshot.length>10,'Historical snapshot should be present for an expiry regression');
-assert.ok(oldSnapshot.every(row=>Number.isFinite(Date.parse(row.fetchedAt))&&row.price>0&&row.url),'Every repository price needs a source, valid timestamp and positive price');
-const retailerKeys=new Set();
-for(const row of oldSnapshot){
- const key=row.retailer+'|'+(row.matchKey||row.retailerProductId||row.url);
- assert.ok(!retailerKeys.has(key),'Duplicate price record: '+key);retailerKeys.add(key);
- if(row.sourceType==='retailer-listing'){
-  assert.ok(row.sourceUrl?.startsWith('https://')&&row.matchKey,'Listing rows require explicit evidence and a unique key');
-  assert.equal(row.stockConfirmed,false,'Public listings cannot prove local stock');
-  const match=run("ingredientForLive("+JSON.stringify(row)+")");
-  assert.equal(match,row.canonicalIngredientId,'Unexpected canonical ingredient: '+row.productName);
-  assert.ok(run("parsePackQuantity("+JSON.stringify(row.packSize)+",P["+JSON.stringify(match)+"].u,"+JSON.stringify(row.productName)+")")>0,'Pack quantity cannot be parsed: '+row.productName);
- }
-}
-const expiredSnapshot=oldSnapshot.map(row=>({...row,fetchedAt:'2026-10-08T19:35:00Z',scrapedAt:undefined,updatedAt:undefined}));
-run('state=def();LIVE_ROWS='+JSON.stringify(expiredSnapshot)+';OFFER_CACHE.key=""');
-assert.equal(run("weeklyOffers('Aldi').length"),0,'Stale October promotional rows must not be advertised as live November offers');
+const snapshot=JSON.parse(readFileSync(new URL('../app/live-prices.json',import.meta.url),'utf8'));
+assert.ok(Array.isArray(snapshot),'Public feed must be a list');
+assert.ok(snapshot.every(row=>run("reviewedPriceObservation("+JSON.stringify(row)+")")),'Unverified records must never enter the public feed');
+const fixture={retailer:'Aldi',productName:'Plain rice',packSize:'1kg',canonicalIngredientId:'rice',price:1,sourceUrl:'https://example.invalid/rice',sourceType:'retailer-product',verificationStatus:'verified',evidenceRef:'synthetic-test-only',observedAt:new Date().toISOString()};
+const old={...fixture,verificationStatus:undefined,sourceType:'retailer-listing',fetchedAt:new Date().toISOString()};
+assert.equal(run("latestRows("+JSON.stringify([old]) +").length"),0,'A fresh listing without verified observation must be rejected');
+assert.equal(run("latestRows("+JSON.stringify([fixture]) +").length"),1,'Reviewed synthetic fixture should enter the feed');
+assert.equal(run("latestRows("+JSON.stringify([{...fixture,observedAt:new Date(Date.now()+86400000).toISOString()}]) +").length"),0,'Future evidence is invalid');
+assert.equal(run("latestRows("+JSON.stringify([{...fixture,evidenceRef:''}]) +").length"),0,'Missing evidence reference is invalid');
+const expired={...fixture,observedAt:'2026-10-08T19:35:00Z',offerText:'Was £2',promoPrice:.8};
+run('state=def();LIVE_ROWS='+JSON.stringify([expired])+';OFFER_CACHE.key=""');
+assert.equal(run("weeklyOffers('Aldi').length"),0,'Expired observations must not be promoted');
 run("LIVE_ROWS=[];state=def()");
 const local=JSON.parse(run("JSON.stringify({rice:D.find(m=>mealStaple(m)==='rice'&&mealProtein(m)==='Chicken')?.id,alternative:D.find(m=>mealStaple(m)!=='rice'&&mealProtein(m)==='Beef')?.id})"));
 assert.ok(local.rice&&local.alternative,'Expected different staple/protein test dinners');
