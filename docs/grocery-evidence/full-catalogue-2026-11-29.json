@@ -2,17 +2,17 @@
   "date": "2026-11-29",
   "total": 250,
   "counts": {
-    "recent-listing-reference": 48,
+    "recent-listing-reference": 68,
     "previous-benchmark-reference": 74,
-    "historical-or-approximate-reference": 65,
-    "unresolved-retained-estimate": 61,
+    "historical-or-approximate-reference": 74,
+    "unresolved-retained-estimate": 32,
     "previous-product-reference": 2
   },
   "departments": {
     "Meat": {
       "total": 22,
-      "referenced": 19,
-      "unresolved": 3
+      "referenced": 21,
+      "unresolved": 1
     },
     "Frozen": {
       "total": 5,
@@ -21,18 +21,18 @@
     },
     "Fish": {
       "total": 9,
-      "referenced": 8,
-      "unresolved": 1
+      "referenced": 9,
+      "unresolved": 0
     },
     "Dairy": {
       "total": 14,
-      "referenced": 10,
-      "unresolved": 4
+      "referenced": 11,
+      "unresolved": 3
     },
     "Bakery": {
       "total": 11,
-      "referenced": 9,
-      "unresolved": 2
+      "referenced": 10,
+      "unresolved": 1
     },
     "Chilled": {
       "total": 2,
@@ -41,38 +41,38 @@
     },
     "Cupboard": {
       "total": 86,
-      "referenced": 62,
-      "unresolved": 24
+      "referenced": 72,
+      "unresolved": 14
     },
     "Produce": {
       "total": 43,
-      "referenced": 34,
-      "unresolved": 9
+      "referenced": 39,
+      "unresolved": 4
     },
     "Breakfast": {
       "total": 8,
-      "referenced": 6,
-      "unresolved": 2
+      "referenced": 8,
+      "unresolved": 0
     },
     "Snacks": {
       "total": 11,
-      "referenced": 6,
-      "unresolved": 5
+      "referenced": 8,
+      "unresolved": 3
     },
     "Plant protein": {
       "total": 14,
-      "referenced": 10,
-      "unresolved": 4
+      "referenced": 13,
+      "unresolved": 1
     },
     "Dairy alternatives": {
       "total": 11,
-      "referenced": 9,
-      "unresolved": 2
+      "referenced": 10,
+      "unresolved": 1
     },
     "Free From": {
       "total": 14,
-      "referenced": 9,
-      "unresolved": 5
+      "referenced": 10,
+      "unresolved": 4
     }
   },
   "method": "Complete catalogue reconciliation. Previous release references retained but not independently reverified. New dated retailer listings and historical reference data are separated. Historical/approximate evidence is a conservative floor and never lowers prior estimates. Missing or incompatible observations retain existing model assumptions. None of the new benchmark entries is inserted into the seven-day public price feed. No availability or dietary equivalence claims. Prices normalised to existing pack sizes; store indices remain approximate.",
@@ -224,14 +224,20 @@
     },
     {
       "id": "creamcheese",
-      "status": "unresolved-retained-estimate",
-      "price": 1.49,
+      "status": "recent-listing-reference",
+      "price": 1.95,
       "pack": 300,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Cream cheese",
-      "department": "Dairy"
+      "department": "Dairy",
+      "previousPrice": 1.49,
+      "referencePack": 300,
+      "referencePrice": 1.95,
+      "referenceProduct": "Sainsbury's white soft cheese 300g",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/chilled-food/cheese/cream-cheese/c%3A1055183",
+      "sourceAge": "today"
     },
     {
       "id": "milk",
@@ -631,25 +637,37 @@
     },
     {
       "id": "gravy",
-      "status": "unresolved-retained-estimate",
-      "price": 1.25,
+      "status": "recent-listing-reference",
+      "price": 1.1,
       "pack": 300,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Gravy",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.25,
+      "referencePack": 500,
+      "referencePrice": 1.8,
+      "referenceProduct": "Sainsbury's gravy granules 500g",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/cooking-ingredients/c%3A1019630",
+      "sourceAge": "today"
     },
     {
       "id": "stock",
-      "status": "unresolved-retained-estimate",
-      "price": 0.85,
+      "status": "recent-listing-reference",
+      "price": 1.35,
       "pack": 12,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Stock cubes",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 0.85,
+      "referencePack": 10,
+      "referencePrice": 1.1,
+      "referenceProduct": "Sainsbury's chicken stock cubes 10 count",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/cooking-ingredients/c%3A1019630",
+      "sourceAge": "today"
     },
     {
       "id": "pesto",
@@ -709,14 +727,20 @@
     },
     {
       "id": "breadcrumbs",
-      "status": "unresolved-retained-estimate",
-      "price": 0.95,
+      "status": "recent-listing-reference",
+      "price": 2.2,
       "pack": 300,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Breadcrumbs",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 0.95,
+      "referencePack": 230,
+      "referencePrice": 1.65,
+      "referenceProduct": "Sainsbury's golden breadcrumbs 230g",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/cooking-ingredients/c%3A1019630",
+      "sourceAge": "today"
     },
     {
       "id": "cereal",
@@ -937,14 +961,20 @@
     },
     {
       "id": "beefsteak",
-      "status": "unresolved-retained-estimate",
-      "price": 4.75,
+      "status": "recent-listing-reference",
+      "price": 6,
       "pack": 400,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Beef frying steak",
-      "department": "Meat"
+      "department": "Meat",
+      "previousPrice": 4.75,
+      "referencePack": 200,
+      "referencePrice": 3,
+      "referenceProduct": "Sainsbury's quick cook extra thin British or Irish beef 200g",
+      "referenceUrl": "https://sainsburys.co.uk/groceries/browse/meat-and-fish/beef/c%3A1020335",
+      "sourceAge": "today"
     },
     {
       "id": "dicedbeef",
@@ -1054,14 +1084,20 @@
     },
     {
       "id": "chorizo",
-      "status": "unresolved-retained-estimate",
-      "price": 2.2,
+      "status": "historical-or-approximate-reference",
+      "price": 3.3,
       "pack": 225,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Chorizo",
-      "department": "Meat"
+      "department": "Meat",
+      "previousPrice": 2.2,
+      "referencePack": 225,
+      "referencePrice": 3.3,
+      "referenceProduct": "Co-op Irresistible chorizo 225g, secondary source",
+      "referenceUrl": "https://allsupers.co.uk/browse/cheese-cold-cuts-and-deli/cold-cuts/chorizo",
+      "sourceAge": "comparison yesterday"
     },
     {
       "id": "cod",
@@ -1087,14 +1123,20 @@
     },
     {
       "id": "pollock",
-      "status": "unresolved-retained-estimate",
-      "price": 3.75,
+      "status": "historical-or-approximate-reference",
+      "price": 4.1,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Pollock fillets",
-      "department": "Fish"
+      "department": "Fish",
+      "previousPrice": 3.75,
+      "referencePack": 550,
+      "referencePrice": 4.5,
+      "referenceProduct": "Iceland six frozen pollock fillets, secondary source",
+      "referenceUrl": "https://dealerscut.co.uk/cuts/pollock-fillet",
+      "sourceAge": "comparison dated 28 November"
     },
     {
       "id": "smokedsalmon",
@@ -1302,14 +1344,20 @@
     },
     {
       "id": "edamame",
-      "status": "unresolved-retained-estimate",
-      "price": 2.25,
+      "status": "recent-listing-reference",
+      "price": 3,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Edamame beans",
-      "department": "Plant protein"
+      "department": "Plant protein",
+      "previousPrice": 2.25,
+      "referencePack": 500,
+      "referencePrice": 3,
+      "referenceProduct": "Sainsbury's frozen edamame 500g",
+      "referenceUrl": "https://sainsburys.co.uk/groceries/browse/frozen/vegetables/peas-beans-and-sweetcorn/c%3A1019930",
+      "sourceAge": "today"
     },
     {
       "id": "blackbeans",
@@ -1369,25 +1417,37 @@
     },
     {
       "id": "greenlentils",
-      "status": "unresolved-retained-estimate",
-      "price": 0.75,
+      "status": "recent-listing-reference",
+      "price": 1.4,
       "pack": 400,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Green lentils",
-      "department": "Plant protein"
+      "department": "Plant protein",
+      "previousPrice": 0.75,
+      "referencePack": 380,
+      "referencePrice": 1.3,
+      "referenceProduct": "Sainsbury's organic green lentils carton nominal weight",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/events/lentils-beans-and-pulses",
+      "sourceAge": "today"
     },
     {
       "id": "puylentils",
-      "status": "unresolved-retained-estimate",
-      "price": 1.6,
+      "status": "historical-or-approximate-reference",
+      "price": 2.15,
       "pack": 250,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Puy lentils",
-      "department": "Plant protein"
+      "department": "Plant protein",
+      "previousPrice": 1.6,
+      "referencePack": 250,
+      "referencePrice": 2.15,
+      "referenceProduct": "Merchant Gourmet cooked Puy and French green lentils; mixed reference",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/rice-pasta-and-noodles/quinoa-couscous-and-pulses/c%3A1019785",
+      "sourceAge": "2 days"
     },
     {
       "id": "mozzarella",
@@ -1665,14 +1725,20 @@
     },
     {
       "id": "veganpesto",
-      "status": "unresolved-retained-estimate",
-      "price": 1.75,
+      "status": "recent-listing-reference",
+      "price": 2.2,
       "pack": 190,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Vegan pesto",
-      "department": "Dairy alternatives"
+      "department": "Dairy alternatives",
+      "previousPrice": 1.75,
+      "referencePack": 190,
+      "referencePrice": 2.2,
+      "referenceProduct": "M&S Plant Kitchen vegan basil pesto",
+      "referenceUrl": "https://www.ocado.com/categories/m-s/m-s-own-brands/m-s-plant-kitchen/2fee2feb-1be8-4471-b340-ac8f54f501db",
+      "sourceAge": "today"
     },
     {
       "id": "basmati",
@@ -1698,25 +1764,37 @@
     },
     {
       "id": "brownrice",
-      "status": "unresolved-retained-estimate",
-      "price": 1.5,
+      "status": "recent-listing-reference",
+      "price": 1.39,
       "pack": 1000,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Brown rice",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.5,
+      "referencePack": 1000,
+      "referencePrice": 1.39,
+      "referenceProduct": "Sainsbury's brown rice 1kg",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/rice/c%3A1019792",
+      "sourceAge": "today"
     },
     {
       "id": "arborio",
-      "status": "unresolved-retained-estimate",
-      "price": 1.75,
+      "status": "recent-listing-reference",
+      "price": 2.45,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Risotto rice",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.75,
+      "referencePack": 500,
+      "referencePrice": 2.45,
+      "referenceProduct": "Sainsbury's Arborio risotto rice 500g",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/rice/c%3A1019792",
+      "sourceAge": "today"
     },
     {
       "id": "quinoa",
@@ -1809,14 +1887,20 @@
     },
     {
       "id": "gnocchi",
-      "status": "unresolved-retained-estimate",
-      "price": 1.4,
+      "status": "recent-listing-reference",
+      "price": 1.5,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Potato gnocchi",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.4,
+      "referencePack": 500,
+      "referencePrice": 1.5,
+      "referenceProduct": "Sainsbury's potato gnocchi",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/pasta/c%3A1019784",
+      "sourceAge": "today"
     },
     {
       "id": "eggnoodles",
@@ -1961,14 +2045,20 @@
     },
     {
       "id": "sourdough",
-      "status": "unresolved-retained-estimate",
-      "price": 2.2,
+      "status": "recent-listing-reference",
+      "price": 2.25,
       "pack": 1,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Sourdough loaf",
-      "department": "Bakery"
+      "department": "Bakery",
+      "previousPrice": 2.2,
+      "referencePack": 1,
+      "referencePrice": 2.25,
+      "referenceProduct": "Sainsbury's sourdough pave 400g loaf",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/bakery/c%3A1018859?langId=44&storeId=10151",
+      "sourceAge": "today"
     },
     {
       "id": "flatbreads",
@@ -2096,14 +2186,20 @@
     },
     {
       "id": "gfnaan",
-      "status": "unresolved-retained-estimate",
-      "price": 2.25,
+      "status": "historical-or-approximate-reference",
+      "price": 2.5,
       "pack": 2,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Gluten-free naan",
-      "department": "Free From"
+      "department": "Free From",
+      "previousPrice": 2.25,
+      "referencePack": 2,
+      "referencePrice": 2.5,
+      "referenceProduct": "Tesco 2 gluten-free garlic and coriander naan",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/products/322046782",
+      "sourceAge": "2 months"
     },
     {
       "id": "gfflour",
@@ -2253,14 +2349,20 @@
     },
     {
       "id": "aubergine",
-      "status": "unresolved-retained-estimate",
-      "price": 0.85,
+      "status": "recent-listing-reference",
+      "price": 1.05,
       "pack": 1,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Aubergine",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 0.85,
+      "referencePack": 1,
+      "referencePrice": 1.05,
+      "referenceProduct": "Sainsbury's aubergine each",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/fruit-and-vegetables/fruit-and-veg-essentials/c%3A1020068",
+      "sourceAge": "yesterday"
     },
     {
       "id": "sweetpotatoes",
@@ -2348,14 +2450,20 @@
     },
     {
       "id": "celery",
-      "status": "unresolved-retained-estimate",
-      "price": 0.75,
+      "status": "recent-listing-reference",
+      "price": 0.65,
       "pack": 1,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Celery",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 0.75,
+      "referencePack": 1,
+      "referencePrice": 0.65,
+      "referenceProduct": "Sainsbury's celery each",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/fruit-and-vegetables/fruit-and-veg-essentials/c%3A1020068",
+      "sourceAge": "yesterday"
     },
     {
       "id": "springonions",
@@ -2538,14 +2646,20 @@
     },
     {
       "id": "strawberries",
-      "status": "unresolved-retained-estimate",
-      "price": 2.25,
+      "status": "recent-listing-reference",
+      "price": 4.6,
       "pack": 400,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Strawberries",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 2.25,
+      "referencePack": 250,
+      "referencePrice": 2.85,
+      "referenceProduct": "Sainsbury's strawberries 250g",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/fruit-and-vegetables/fresh-fruit/c%3A1020020",
+      "sourceAge": "today"
     },
     {
       "id": "blueberries",
@@ -2560,14 +2674,20 @@
     },
     {
       "id": "raspberries",
-      "status": "unresolved-retained-estimate",
-      "price": 2.25,
+      "status": "recent-listing-reference",
+      "price": 3.25,
       "pack": 250,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Raspberries",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 2.25,
+      "referencePack": 250,
+      "referencePrice": 3.25,
+      "referenceProduct": "Sainsbury's raspberries 250g",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/fruit-and-vegetables/fresh-fruit/c%3A1020020",
+      "sourceAge": "today"
     },
     {
       "id": "lemons",
@@ -2604,14 +2724,20 @@
     },
     {
       "id": "pineapple",
-      "status": "unresolved-retained-estimate",
-      "price": 1.25,
+      "status": "recent-listing-reference",
+      "price": 1,
       "pack": 1,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Pineapple",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 1.25,
+      "referencePack": 1,
+      "referencePrice": 1,
+      "referenceProduct": "Sainsbury's crownless pineapple",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/fruit-and-vegetables/fresh-fruit/c%3A1020020",
+      "sourceAge": "today"
     },
     {
       "id": "melon",
@@ -2626,25 +2752,37 @@
     },
     {
       "id": "tomatopuree",
-      "status": "unresolved-retained-estimate",
-      "price": 0.65,
+      "status": "recent-listing-reference",
+      "price": 2.5,
       "pack": 200,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Tomato purée",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 0.65,
+      "referencePack": 130,
+      "referencePrice": 1.6,
+      "referenceProduct": "Mutti double concentrate tomato puree 130g",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/cooking-ingredients/c%3A1019630",
+      "sourceAge": "today"
     },
     {
       "id": "coconutmilk",
-      "status": "unresolved-retained-estimate",
-      "price": 0.95,
+      "status": "recent-listing-reference",
+      "price": 0.75,
       "pack": 400,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Coconut milk",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 0.95,
+      "referencePack": 400,
+      "referencePrice": 0.75,
+      "referenceProduct": "Sainsbury's coconut milk 400ml",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/cooking-ingredients/c%3A1019630",
+      "sourceAge": "today"
     },
     {
       "id": "sweetcorn_tin",
@@ -2737,14 +2875,20 @@
     },
     {
       "id": "hotsauce",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 1.2,
       "pack": 150,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Hot sauce",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.2,
+      "referencePack": 460,
+      "referencePrice": 1.99,
+      "referenceProduct": "Asia Specialities sriracha 460ml",
+      "referenceUrl": "https://www.aldi.co.uk/products/food-cupboard/sauces-oils-dressings/k/1588161416978053010?page=4",
+      "sourceAge": "3 months"
     },
     {
       "id": "redpesto",
@@ -3217,14 +3361,20 @@
     },
     {
       "id": "granola",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 2,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Granola",
-      "department": "Breakfast"
+      "department": "Breakfast",
+      "previousPrice": 2,
+      "referencePack": 1000,
+      "referencePrice": 1.95,
+      "referenceProduct": "Asda Just Essentials granola 1kg, secondary source",
+      "referenceUrl": "https://www.allsupers.co.uk/browse/breakfast-and-pantry/cereals-and-muesli/granola",
+      "sourceAge": "comparison today"
     },
     {
       "id": "cornflakes",
@@ -3245,14 +3395,20 @@
     },
     {
       "id": "wheatbiscuits",
-      "status": "unresolved-retained-estimate",
-      "price": 2,
+      "status": "recent-listing-reference",
+      "price": 1.45,
       "pack": 24,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent item-level retailer listing; normalised model reference, not a checkout quote.",
       "name": "Wheat biscuits",
-      "department": "Breakfast"
+      "department": "Breakfast",
+      "previousPrice": 2,
+      "referencePack": 24,
+      "referencePrice": 1.45,
+      "referenceProduct": "Sainsbury's wheat biscuits 24",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/browse/food-cupboard/breakfast-cereals/wheat-and-wheat-biscuits/c%3A1019552",
+      "sourceAge": "today"
     },
     {
       "id": "peanutbutter",
@@ -3341,14 +3497,20 @@
     },
     {
       "id": "hummus",
-      "status": "unresolved-retained-estimate",
-      "price": 1.1,
+      "status": "historical-or-approximate-reference",
+      "price": 1.15,
       "pack": 200,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Hummus",
-      "department": "Snacks"
+      "department": "Snacks",
+      "previousPrice": 1.1,
+      "referencePack": 315,
+      "referencePrice": 1.75,
+      "referenceProduct": "Sainsbury's creamy classic houmous regular price",
+      "referenceUrl": "https://www.sainsburys.co.uk/groceries/product/sainsburys-creamy-classic-houmous-315g",
+      "sourceAge": "last month"
     },
     {
       "id": "raisins",
@@ -3374,14 +3536,20 @@
     },
     {
       "id": "mixednuts",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 2.25,
       "pack": 200,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Mixed nuts",
-      "department": "Snacks"
+      "department": "Snacks",
+      "previousPrice": 2.25,
+      "referencePack": 270,
+      "referencePrice": 2,
+      "referenceProduct": "Asda nut selection 270g, secondary source",
+      "referenceUrl": "https://allsupers.co.uk/browse/snacks-biscuits-and-confectionery/nuts-and-party-nuts/mixed-nuts",
+      "sourceAge": "comparison 2 months"
     },
     {
       "id": "pretzels",
@@ -3508,14 +3676,20 @@
     },
     {
       "id": "nutritionalyeast",
-      "status": "unresolved-retained-estimate",
-      "price": 2.5,
+      "status": "historical-or-approximate-reference",
+      "price": 3.5,
       "pack": 100,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, secondary or approximate reference; do not reduce prior benchmark based on this evidence.",
       "name": "Nutritional yeast",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 2.5,
+      "referencePack": 100,
+      "referencePrice": 3.5,
+      "referenceProduct": "Bosh Nooch 100g, secondary source",
+      "referenceUrl": "https://allsupers.co.uk/browse/bread-and-bakery/baking-ingredients/nutritional-yeast",
+      "sourceAge": "comparison 2 months"
     }
   ]
 }
