@@ -2,17 +2,16 @@
   "date": "2026-11-29",
   "total": 250,
   "counts": {
-    "recent-listing-reference": 68,
+    "recent-listing-reference": 82,
     "previous-benchmark-reference": 74,
-    "historical-or-approximate-reference": 74,
-    "unresolved-retained-estimate": 32,
+    "historical-or-approximate-reference": 92,
     "previous-product-reference": 2
   },
   "departments": {
     "Meat": {
       "total": 22,
-      "referenced": 21,
-      "unresolved": 1
+      "referenced": 22,
+      "unresolved": 0
     },
     "Frozen": {
       "total": 5,
@@ -26,13 +25,13 @@
     },
     "Dairy": {
       "total": 14,
-      "referenced": 11,
-      "unresolved": 3
+      "referenced": 14,
+      "unresolved": 0
     },
     "Bakery": {
       "total": 11,
-      "referenced": 10,
-      "unresolved": 1
+      "referenced": 11,
+      "unresolved": 0
     },
     "Chilled": {
       "total": 2,
@@ -41,13 +40,13 @@
     },
     "Cupboard": {
       "total": 86,
-      "referenced": 72,
-      "unresolved": 14
+      "referenced": 86,
+      "unresolved": 0
     },
     "Produce": {
       "total": 43,
-      "referenced": 39,
-      "unresolved": 4
+      "referenced": 43,
+      "unresolved": 0
     },
     "Breakfast": {
       "total": 8,
@@ -56,23 +55,23 @@
     },
     "Snacks": {
       "total": 11,
-      "referenced": 8,
-      "unresolved": 3
+      "referenced": 11,
+      "unresolved": 0
     },
     "Plant protein": {
       "total": 14,
-      "referenced": 13,
-      "unresolved": 1
+      "referenced": 14,
+      "unresolved": 0
     },
     "Dairy alternatives": {
       "total": 11,
-      "referenced": 10,
-      "unresolved": 1
+      "referenced": 11,
+      "unresolved": 0
     },
     "Free From": {
       "total": 14,
-      "referenced": 10,
-      "unresolved": 4
+      "referenced": 14,
+      "unresolved": 0
     }
   },
   "method": "Complete catalogue reconciliation. Previous release references retained but not independently reverified. New dated retailer listings and historical reference data are separated. Historical/approximate evidence is a conservative floor and never lowers prior estimates. Missing or incompatible observations retain existing model assumptions. None of the new benchmark entries is inserted into the seven-day public price feed. No availability or dietary equivalence claims. Prices normalised to existing pack sizes; store indices remain approximate.",
@@ -252,14 +251,21 @@
     },
     {
       "id": "bread",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 0.75,
       "pack": 20,
       "unit": "slice",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Bread",
-      "department": "Bakery"
+      "department": "Bakery",
+      "previousPrice": 0.75,
+      "referencePack": 20,
+      "referenceUnit": "slice",
+      "referencePrice": 0.74,
+      "referenceProduct": "Tesco medium white sliced bread, explicitly 20 slices",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/products/299389116",
+      "sourceAge": "last month"
     },
     {
       "id": "wraps",
@@ -358,14 +364,21 @@
     },
     {
       "id": "noodles",
-      "status": "unresolved-retained-estimate",
-      "price": 1.29,
+      "status": "historical-or-approximate-reference",
+      "price": 1.9,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Noodles",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.29,
+      "referencePack": 250,
+      "referenceUnit": "g",
+      "referencePrice": 0.95,
+      "referenceProduct": "Tesco medium dry egg noodles; generic noodle budget only",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=Noodles",
+      "sourceAge": "today"
     },
     {
       "id": "couscous",
@@ -442,14 +455,21 @@
     },
     {
       "id": "broccoli",
-      "status": "unresolved-retained-estimate",
-      "price": 0.79,
+      "status": "historical-or-approximate-reference",
+      "price": 0.9,
       "pack": 1,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Comparable package cost only; model and source units differ. No unit conversion or exact pack match is asserted. Retain the higher estimate.",
       "name": "Broccoli",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 0.79,
+      "referencePack": 375,
+      "referenceUnit": "g",
+      "referencePrice": 0.9,
+      "referenceProduct": "Tesco broccoli 375g pack; approximate cost of one head, count not confirmed",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/fresh-food/fresh-vegetables-and-fresh-flowers/broccoli-and-cauliflower?facetsArgs=category%3ABroccoli",
+      "sourceAge": "yesterday"
     },
     {
       "id": "mushrooms",
@@ -464,14 +484,21 @@
     },
     {
       "id": "courgettes",
-      "status": "unresolved-retained-estimate",
-      "price": 1.35,
+      "status": "historical-or-approximate-reference",
+      "price": 2.5,
       "pack": 3,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Courgettes",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 1.35,
+      "referencePack": 3,
+      "referenceUnit": "each",
+      "referencePrice": 2.5,
+      "referenceProduct": "Tesco organic courgettes 3 pack, premium reference only",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/fresh-food/fresh-vegetables-and-fresh-flowers/courgettes-aubergines-and-squash",
+      "sourceAge": "today"
     },
     {
       "id": "spinach",
@@ -705,14 +732,21 @@
     },
     {
       "id": "bbq",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 1.25,
       "pack": 500,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Comparable package cost only; model and source units differ. No unit conversion or exact pack match is asserted. Retain the higher estimate.",
       "name": "BBQ sauce",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.25,
+      "referencePack": 460,
+      "referenceUnit": "g",
+      "referencePrice": 0.85,
+      "referenceProduct": "Bramwells BBQ sauce 460g; comparable bottle, no mass-volume conversion",
+      "referenceUrl": "https://www.aldi.co.uk/products/food-cupboard/sauces-oils-dressings/k/1588161416978053010",
+      "sourceAge": "today"
     },
     {
       "id": "flour",
@@ -856,25 +890,39 @@
     },
     {
       "id": "salsa",
-      "status": "unresolved-retained-estimate",
-      "price": 1.1,
+      "status": "recent-listing-reference",
+      "price": 0.99,
       "pack": 300,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Salsa",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.1,
+      "referencePack": 300,
+      "referenceUnit": "g",
+      "referencePrice": 0.99,
+      "referenceProduct": "Tesco mild salsa dip",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=tesco+dips",
+      "sourceAge": "today"
     },
     {
       "id": "popcorn",
-      "status": "unresolved-retained-estimate",
-      "price": 1.25,
+      "status": "historical-or-approximate-reference",
+      "price": 1.5,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Popcorn",
-      "department": "Snacks"
+      "department": "Snacks",
+      "previousPrice": 1.25,
+      "referencePack": 500,
+      "referenceUnit": "g",
+      "referencePrice": 1.5,
+      "referenceProduct": "Asda plain popcorn kernels",
+      "referenceUrl": "https://www.asda.com/groceries/product/sharing-popcorn/asda-popcorn-kernels-500g/4622174",
+      "sourceAge": "2 months"
     },
     {
       "id": "biscuits",
@@ -895,14 +943,21 @@
     },
     {
       "id": "yoghurts",
-      "status": "unresolved-retained-estimate",
-      "price": 1.75,
+      "status": "recent-listing-reference",
+      "price": 0.99,
       "pack": 6,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Yoghurts",
-      "department": "Snacks"
+      "department": "Snacks",
+      "previousPrice": 1.75,
+      "referencePack": 6,
+      "referenceUnit": "each",
+      "referencePrice": 0.99,
+      "referenceProduct": "Creamfields low fat fruit yogurts 6 x 125g",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/fresh-food/yogurts/multipack-yogurts?page=2",
+      "sourceAge": "today"
     },
     {
       "id": "turkeymince",
@@ -1022,14 +1077,21 @@
     },
     {
       "id": "dicedpork",
-      "status": "unresolved-retained-estimate",
-      "price": 3.25,
+      "status": "recent-listing-reference",
+      "price": 4,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Diced pork",
-      "department": "Meat"
+      "department": "Meat",
+      "previousPrice": 3.25,
+      "referencePack": 500,
+      "referenceUnit": "g",
+      "referencePrice": 4,
+      "referenceProduct": "Tesco British diced pork 500g",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=diced",
+      "sourceAge": "today"
     },
     {
       "id": "lambmince",
@@ -1406,14 +1468,21 @@
     },
     {
       "id": "mixedbeans",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 0.75,
       "pack": 400,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Mixed beans",
-      "department": "Plant protein"
+      "department": "Plant protein",
+      "previousPrice": 0.75,
+      "referencePack": 400,
+      "referenceUnit": "g",
+      "referencePrice": 0.73,
+      "referenceProduct": "Asda mixed beans, secondary listing",
+      "referenceUrl": "https://www.grocefully.com/uk/explore/stores/asda/food-cupboard/rice-pasta-and-pulses/pulses",
+      "sourceAge": "today, secondary"
     },
     {
       "id": "greenlentils",
@@ -1462,14 +1531,21 @@
     },
     {
       "id": "parmesan",
-      "status": "unresolved-retained-estimate",
-      "price": 2.8,
+      "status": "historical-or-approximate-reference",
+      "price": 4,
       "pack": 200,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Parmesan",
-      "department": "Dairy"
+      "department": "Dairy",
+      "previousPrice": 2.8,
+      "referencePack": 200,
+      "referenceUnit": "g",
+      "referencePrice": 4,
+      "referenceProduct": "Tesco Parmigiano Reggiano, opened page cached four months ago",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=parmesan+cheese",
+      "sourceAge": "4 months"
     },
     {
       "id": "feta",
@@ -1517,14 +1593,21 @@
     },
     {
       "id": "cremefraiche",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 1.45,
       "pack": 300,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Comparable package cost only; model and source units differ. No unit conversion or exact pack match is asserted. Retain the higher estimate.",
       "name": "Crème fraîche",
-      "department": "Dairy"
+      "department": "Dairy",
+      "previousPrice": 1.45,
+      "referencePack": 300,
+      "referenceUnit": "ml",
+      "referencePrice": 0.75,
+      "referenceProduct": "Tesco British creme fraiche 300ml; comparable pot only",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/products/263772662",
+      "sourceAge": "2 months"
     },
     {
       "id": "doublecream",
@@ -1539,14 +1622,21 @@
     },
     {
       "id": "sourcream",
-      "status": "unresolved-retained-estimate",
-      "price": 1.35,
+      "status": "historical-or-approximate-reference",
+      "price": 1.75,
       "pack": 300,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Sour cream",
-      "department": "Dairy"
+      "department": "Dairy",
+      "previousPrice": 1.35,
+      "referencePack": 280,
+      "referenceUnit": "g",
+      "referencePrice": 1.6,
+      "referenceProduct": "Sainsbury's sour cream 280g, secondary listing",
+      "referenceUrl": "https://www.grocefully.com/uk/explore/brands/sainsburys/fresh-chilled-food/dairy-eggs/cream-creme-fraiche",
+      "sourceAge": "today, secondary"
     },
     {
       "id": "butter",
@@ -1680,14 +1770,21 @@
     },
     {
       "id": "plantcream",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 1.75,
       "pack": 250,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Plant-based cream",
-      "department": "Dairy alternatives"
+      "department": "Dairy alternatives",
+      "previousPrice": 1.75,
+      "referencePack": 250,
+      "referenceUnit": "ml",
+      "referencePrice": 1.6,
+      "referenceProduct": "Flora plant cream double, historical out-of-stock listing",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/products/316811444",
+      "sourceAge": "last month"
     },
     {
       "id": "dairyfreeyoghurt",
@@ -1949,14 +2046,21 @@
     },
     {
       "id": "ramen",
-      "status": "unresolved-retained-estimate",
-      "price": 1.4,
+      "status": "recent-listing-reference",
+      "price": 1.75,
       "pack": 300,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Ramen noodles",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.4,
+      "referencePack": 250,
+      "referenceUnit": "g",
+      "referencePrice": 1.45,
+      "referenceProduct": "itsu plain ramen noodles serves four",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=ramen+noodle",
+      "sourceAge": "today"
     },
     {
       "id": "polenta",
@@ -2130,25 +2234,39 @@
     },
     {
       "id": "gfnoodles",
-      "status": "unresolved-retained-estimate",
-      "price": 1.75,
+      "status": "historical-or-approximate-reference",
+      "price": 3.05,
       "pack": 250,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Gluten-free noodles",
-      "department": "Free From"
+      "department": "Free From",
+      "previousPrice": 1.75,
+      "referencePack": 250,
+      "referenceUnit": "g",
+      "referencePrice": 3.05,
+      "referenceProduct": "King Soba Thai rice noodles in specialist gluten-free range; specialty shop reference",
+      "referenceUrl": "https://www.realfoods.co.uk/%28A%28ou0Si3s_ygEkAAAAMTVlNTk4ZmMtODAzNC00NDlhLWIyNjgtMmQ1MWIwNTc3MGE5WAIHMUo80ay7NMlYA_Rmn4YRgH81%29%29/gf-shop/gluten-free-food-cupboard/gluten-free-pasta%2C-rice%2C-noodles-and-world-foods/gluten-free-noodles",
+      "sourceAge": "today"
     },
     {
       "id": "gfbread",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 2.25,
       "pack": 14,
       "unit": "slice",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Comparable package cost only; model and source units differ. No unit conversion or exact pack match is asserted. Retain the higher estimate.",
       "name": "Gluten-free bread",
-      "department": "Free From"
+      "department": "Free From",
+      "previousPrice": 2.25,
+      "referencePack": 550,
+      "referenceUnit": "g",
+      "referencePrice": 1.95,
+      "referenceProduct": "Tesco Free From white loaf 550g; slice count unverified",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=free+from+bread",
+      "sourceAge": "today"
     },
     {
       "id": "gfwraps",
@@ -2220,14 +2338,21 @@
     },
     {
       "id": "gfcrumbs",
-      "status": "unresolved-retained-estimate",
-      "price": 1.5,
+      "status": "recent-listing-reference",
+      "price": 1.8,
       "pack": 200,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Gluten-free breadcrumbs",
-      "department": "Free From"
+      "department": "Free From",
+      "previousPrice": 1.5,
+      "referencePack": 170,
+      "referenceUnit": "g",
+      "referencePrice": 1.5,
+      "referenceProduct": "Tesco Free From breadcrumbs",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=bread+crumb",
+      "sourceAge": "today"
     },
     {
       "id": "gfcereal",
@@ -2265,14 +2390,21 @@
     },
     {
       "id": "gfcouscous",
-      "status": "unresolved-retained-estimate",
+      "status": "historical-or-approximate-reference",
       "price": 2,
       "pack": 300,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Gluten-free couscous alternative",
-      "department": "Free From"
+      "department": "Free From",
+      "previousPrice": 2,
+      "referencePack": 375,
+      "referenceUnit": "g",
+      "referencePrice": 2,
+      "referenceProduct": "Tesco Free From maize couscous, historical out-of-stock listing",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/products/282448442",
+      "sourceAge": "2 months"
     },
     {
       "id": "gfcrackers",
@@ -2506,14 +2638,21 @@
     },
     {
       "id": "chillies",
-      "status": "unresolved-retained-estimate",
-      "price": 0.8,
+      "status": "historical-or-approximate-reference",
+      "price": 1.45,
       "pack": 100,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Fresh chillies",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 0.8,
+      "referencePack": 80,
+      "referenceUnit": "g",
+      "referencePrice": 1.15,
+      "referenceProduct": "Tesco finger chillies",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/products/253194105",
+      "sourceAge": "2 months"
     },
     {
       "id": "avocado",
@@ -2624,14 +2763,21 @@
     },
     {
       "id": "pears",
-      "status": "unresolved-retained-estimate",
-      "price": 1.5,
+      "status": "recent-listing-reference",
+      "price": 3.6,
       "pack": 6,
       "unit": "each",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Pears",
-      "department": "Produce"
+      "department": "Produce",
+      "previousPrice": 1.5,
+      "referencePack": 4,
+      "referenceUnit": "each",
+      "referencePrice": 2.4,
+      "referenceProduct": "Tesco ready-to-eat conference pears four pack; regular price",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=pears",
+      "sourceAge": "today"
     },
     {
       "id": "grapes",
@@ -2803,14 +2949,21 @@
     },
     {
       "id": "ketchup",
-      "status": "unresolved-retained-estimate",
-      "price": 1.2,
+      "status": "historical-or-approximate-reference",
+      "price": 2.5,
       "pack": 500,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Tomato ketchup",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.2,
+      "referencePack": 430,
+      "referenceUnit": "ml",
+      "referencePrice": 2.15,
+      "referenceProduct": "Hellmann's tomato ketchup squeezy; branded volume-based reference",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/food-cupboard/table-sauces-olives-pickles-and-chutney/tomato-ketchup?facetsArgs=category%3ATomato+Ketchup",
+      "sourceAge": "today"
     },
     {
       "id": "mustard",
@@ -2831,47 +2984,75 @@
     },
     {
       "id": "worcester",
-      "status": "unresolved-retained-estimate",
+      "status": "recent-listing-reference",
       "price": 1.3,
       "pack": 150,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Worcestershire sauce",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.3,
+      "referencePack": 150,
+      "referenceUnit": "ml",
+      "referencePrice": 1.3,
+      "referenceProduct": "Tesco Worcester sauce",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/food-cupboard/table-sauces-olives-pickles-and-chutney/condiments-and-worcestershire-sauce",
+      "sourceAge": "today"
     },
     {
       "id": "hoisin",
-      "status": "unresolved-retained-estimate",
-      "price": 1.4,
+      "status": "recent-listing-reference",
+      "price": 2.55,
       "pack": 250,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Hoisin sauce",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.4,
+      "referencePack": 250,
+      "referenceUnit": "ml",
+      "referencePrice": 2.55,
+      "referenceProduct": "Blue Dragon rich hoisin sauce, branded reference",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/food-cupboard/cooking-sauces-meal-kits-and-sides/chinese",
+      "sourceAge": "yesterday"
     },
     {
       "id": "teriyaki",
-      "status": "unresolved-retained-estimate",
-      "price": 1.4,
+      "status": "recent-listing-reference",
+      "price": 2.25,
       "pack": 250,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Teriyaki sauce",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.4,
+      "referencePack": 150,
+      "referenceUnit": "ml",
+      "referencePrice": 1.35,
+      "referenceProduct": "Tesco teriyaki sauce",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/food-cupboard/cooking-sauces-meal-kits-and-sides/chinese?facetsArgs=category%3AStir+Fry+Sauce+%26+Vegetables",
+      "sourceAge": "today"
     },
     {
       "id": "sweetchilli",
-      "status": "unresolved-retained-estimate",
-      "price": 1.3,
+      "status": "recent-listing-reference",
+      "price": 2.75,
       "pack": 500,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Sweet chilli sauce",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.3,
+      "referencePack": 455,
+      "referenceUnit": "ml",
+      "referencePrice": 2.5,
+      "referenceProduct": "Thai Dragon sweet chilli sauce",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/food-cupboard/cooking-sauces-meal-kits-and-sides/chinese",
+      "sourceAge": "yesterday"
     },
     {
       "id": "hotsauce",
@@ -2926,14 +3107,21 @@
     },
     {
       "id": "currypaste",
-      "status": "unresolved-retained-estimate",
-      "price": 1.4,
+      "status": "historical-or-approximate-reference",
+      "price": 2.1,
       "pack": 200,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Curry paste",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.4,
+      "referencePack": 200,
+      "referenceUnit": "g",
+      "referencePrice": 2.1,
+      "referenceProduct": "Tesco tikka curry paste, historical out-of-stock listing",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/products/280364250",
+      "sourceAge": "2 months"
     },
     {
       "id": "tikkasauce",
@@ -3033,14 +3221,21 @@
     },
     {
       "id": "sesameoil",
-      "status": "unresolved-retained-estimate",
-      "price": 2,
+      "status": "recent-listing-reference",
+      "price": 1.65,
       "pack": 150,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Sesame oil",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 2,
+      "referencePack": 250,
+      "referenceUnit": "ml",
+      "referencePrice": 2.75,
+      "referenceProduct": "Tesco toasted sesame oil",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/food-cupboard/cooking-ingredients/speciality-ingredients",
+      "sourceAge": "6 days"
     },
     {
       "id": "tamari",
@@ -3061,14 +3256,21 @@
     },
     {
       "id": "veganmayo",
-      "status": "unresolved-retained-estimate",
-      "price": 1.8,
+      "status": "recent-listing-reference",
+      "price": 3.2,
       "pack": 500,
       "unit": "ml",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Vegan mayonnaise",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.8,
+      "referencePack": 750,
+      "referenceUnit": "ml",
+      "referencePrice": 4.75,
+      "referenceProduct": "Hellmann's plant based mayo regular non-Clubcard price",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/food-cupboard/table-sauces-olives-pickles-and-chutney/mayonnaise/all?facetsArgs=category%3AVegan+Mayonnaise",
+      "sourceAge": "yesterday"
     },
     {
       "id": "paprika",
@@ -3553,14 +3755,21 @@
     },
     {
       "id": "pretzels",
-      "status": "unresolved-retained-estimate",
-      "price": 1.25,
+      "status": "recent-listing-reference",
+      "price": 1.75,
       "pack": 200,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Pretzels",
-      "department": "Snacks"
+      "department": "Snacks",
+      "previousPrice": 1.25,
+      "referencePack": 200,
+      "referenceUnit": "g",
+      "referencePrice": 1.75,
+      "referenceProduct": "Tesco giant pretzels regular non-Clubcard price",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/search?query=pretzels",
+      "sourceAge": "today"
     },
     {
       "id": "oatbars",
@@ -3637,14 +3846,21 @@
     },
     {
       "id": "brownsugar",
-      "status": "unresolved-retained-estimate",
-      "price": 1.25,
+      "status": "recent-listing-reference",
+      "price": 2,
       "pack": 500,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Recent retailer listing; normalised model reference, not a checkout quote.",
       "name": "Brown sugar",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 1.25,
+      "referencePack": 500,
+      "referenceUnit": "g",
+      "referencePrice": 2,
+      "referenceProduct": "Tesco light brown soft sugar",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/browse/groceries-and-essentials/food-cupboard/home-baking-and-sugar/sugar/all",
+      "sourceAge": "today"
     },
     {
       "id": "cocoa",
@@ -3665,14 +3881,21 @@
     },
     {
       "id": "eggreplacer",
-      "status": "unresolved-retained-estimate",
-      "price": 2.5,
+      "status": "historical-or-approximate-reference",
+      "price": 3,
       "pack": 200,
       "unit": "g",
       "checkedOn": "2026-11-29",
-      "note": "No adequately matched price and pack obtained in this sweep; original model estimate retained. Do not represent as a current retailer price.",
+      "note": "Historical, specialty, secondary or approximate reference; not an availability guarantee; no reduction based on this evidence.",
       "name": "Egg replacer",
-      "department": "Cupboard"
+      "department": "Cupboard",
+      "previousPrice": 2.5,
+      "referencePack": 200,
+      "referenceUnit": "g",
+      "referencePrice": 3,
+      "referenceProduct": "Orgran No Egg powder gluten free, historical out-of-stock listing",
+      "referenceUrl": "https://www.tesco.com/shop/en-GB/products/284351996",
+      "sourceAge": "last month"
     },
     {
       "id": "nutritionalyeast",
