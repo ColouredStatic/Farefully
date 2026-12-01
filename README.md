@@ -46,3 +46,7 @@ Before shipping any planner change, run `node tests/planner-startup-smoke.mjs` a
 
 Support: support@farefully.co.uk  
 General: hello@farefully.co.uk
+
+## Intellectual property
+
+See [NOTICE.md](NOTICE.md). Original proprietary material is not offered under an open-source licence; applicable platform terms, statutory exceptions and third-party licences remain unaffected.
