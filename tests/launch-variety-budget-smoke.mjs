@@ -263,3 +263,11 @@ run("delete state.ratings.lentilbolo;state.adults++;calc()");assert.equal(run("f
 run("state.adults--;state.cookOnceLink=null;calc()");
 assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),originalNeed);
 console.log('Linked meal accounting, dietary and portion changes, hypothetical swaps, and undo passed');
+
+run("state=def();state.supermarket='Aldi';state.pantry={carrots:500};LIVE_ROWS=[]");
+const useFirstBefore=run("JSON.stringify(state.pantry)");
+assert.ok(run("cupboardMealOptions(10000,'carrots').length")>0);
+assert.ok(run("cupboardMealOptions(10000,'carrots').every(x=>Number(effectiveIngredients(allDinners().find(m=>m.id===x.id).i).carrots)>0)"));
+assert.equal(run("cupboardMealOptions(10000,'rice').length"),0);
+assert.equal(run("JSON.stringify(state.pantry)"),useFirstBefore);
+console.log('Use-first pantry ingredient filter passed');
