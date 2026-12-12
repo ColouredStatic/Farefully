@@ -1066,14 +1066,14 @@ function build({persist=true}={}){
   if(persist)save()
 }
 // Work on complete basket prices; never relax dietary exclusions or dislike thresholds.
-function reducePlanCost(pool,dishLookup,manual){
+function reducePlanCost(pool,dishLookup,manual,goal=mealBudgetTarget(),protectLoved=false){
   let changes=0;
-  for(let pass=0;pass<2&&state.total>mealBudgetTarget();pass++){
+  for(let pass=0;pass<2&&state.total>goal;pass++){
     let improved=false;
-    for(let i=0;i<state.plan.length&&state.total>mealBudgetTarget();i++){
+    for(let i=0;i<state.plan.length&&state.total>goal;i++){
       const current=meal(i);if(!current)continue;
       const before=state.total,currentFit=fitScore(current);
-      if(!manual&&state.ratings?.[current.id]==='love')continue;
+      if((!manual||protectLoved)&&state.ratings?.[current.id]==='love')continue;
       // Estimate promising swaps cheaply before verifying complete basket prices.
       const base={...state.need};
       for(const [id,q] of Object.entries(effectiveIngredients(current.i)))base[id]=Math.max(0,(base[id]||0)-q*pf());
@@ -1105,23 +1105,23 @@ function reducePlanCost(pool,dishLookup,manual){
 }
 let budgetRescuePreview=null;
 function budgetRescueKey(){
-  return JSON.stringify([active,state.plan,state.budget,state.extrasAllowance,state.packedLunchMode,state.personalPrices,state.pantry,state.checked,state.supermarket,state.loyaltyPricing,state.total,state.taste,state.ratings,state.dietPattern,state.avoidGroups,state.allergens,state.avoid,state.priority,state.novelty,state.maxTime,state.vegFrequency,state.fishFrequency]);
+  return JSON.stringify([active,state.plan,state.budget,state.extrasAllowance,state.packedLunchMode,state.personalPrices,state.pantry,state.checked,state.supermarket,state.loyaltyPricing,state.total,state.taste,state.ratings,state.dietPattern,state.avoidGroups,state.allergens,state.avoid,state.priority,state.novelty,state.maxTime,state.vegFrequency,state.fishFrequency,state.customRecipes,state.adults,state.children,state.paydayBackup,state.useWeeklyOffers]);
 }
 function previewBudgetRescue(){
   if(!state.plan.length||basketReviewLocked()){showToast('Finish or reset your collected shopping items before changing the meal plan.');return}
   calc();
-  if(state.total<=mealBudgetTarget()){showToast('Your current meal estimate fits the available food budget.');return}
+  if(state.paydayBackup){showToast('Restore your regular plan before comparing additional swaps.');return}
   const original=state.plan.slice(),before=state.total,key=budgetRescueKey();
   const pool=allDinners().filter(m=>!hardBlocked(m)),lookup=new Map(pool.map(m=>[m.id,m]));
   let candidate,after;
-  try{reducePlanCost(pool,lookup,true);candidate=state.plan.slice();after=state.total}
+  try{const within=before<=mealBudgetTarget();reducePlanCost(pool,lookup,true,within?0:mealBudgetTarget(),within);candidate=state.plan.slice();after=state.total}
   finally{state.plan=original;calc()}
   budgetRescuePreview=after<before?{key,candidate,before,after,changed:candidate.filter((id,i)=>id!==original[i]).length}:null;
   renderBudgetRescue();
   if(!budgetRescuePreview)showToast('No cheaper suitable dinner swaps found. Check pantry amounts or review the budget.');
 }
 function applyBudgetRescue(){
-  if(basketReviewLocked()||!budgetRescuePreview||budgetRescuePreview.key!==budgetRescueKey()){budgetRescuePreview=null;renderBudgetRescue();showToast('Your plan changed. Check for savings again.');return}
+  if(basketReviewLocked()||state.paydayBackup||!budgetRescuePreview||budgetRescuePreview.key!==budgetRescueKey()){budgetRescuePreview=null;renderBudgetRescue();showToast('Your plan changed. Check for savings again.');return}
   const preview=budgetRescuePreview,old=state.plan.slice(),before=state.total;
   if(preview.candidate.some(id=>{const m=allDinners().find(x=>x.id===id);return !m||hardBlocked(m)})){budgetRescuePreview=null;renderBudgetRescue();showToast('Meal preferences changed. Check again.');return}
   state.plan=preview.candidate.slice();calc();budgetRescuePreview=null;
@@ -1134,9 +1134,12 @@ function renderBudgetRescue(){
   panel.hidden=!state.plan.length;
   if(budgetRescuePreview&&budgetRescuePreview.key!==budgetRescueKey())budgetRescuePreview=null;
   const gap=state.total-mealBudgetTarget(),collected=basketReviewLocked();
-  find.disabled=gap<=0||collected;
+  find.disabled=collected||!!state.paydayBackup;
+  find.textContent=gap>0?'Find cheaper swaps':'Look for extra savings';
   btn.hidden=!budgetRescuePreview;
-  msg.textContent=budgetRescuePreview?'Estimated saving '+money(budgetRescuePreview.before-budgetRescuePreview.after)+' by changing '+budgetRescuePreview.changed+' dinner(s). New food basket: '+money(budgetRescuePreview.after)+'. '+(budgetRescuePreview.after<=mealBudgetTarget()?'Within the meal budget estimate.':'Still '+money(budgetRescuePreview.after-mealBudgetTarget())+' above the meal budget.'):collected?'Shopping is in progress. Reset collected items before changing meals.':gap>0?'Your food basket is '+money(gap)+' above the money available for meals. Check for cheaper suitable swaps without changing your plan.':'Your current food basket estimate fits the available meal budget. Actual prices may differ.';
+  msg.textContent=budgetRescuePreview?'Estimated saving '+money(budgetRescuePreview.before-budgetRescuePreview.after)+' by changing '+budgetRescuePreview.changed+' dinner(s). New food basket: '+money(budgetRescuePreview.after)+'. '+(budgetRescuePreview.after<=mealBudgetTarget()?'Within the meal budget estimate.':'Still '+money(budgetRescuePreview.after-mealBudgetTarget())+' above the meal budget.'):collected?'Shopping is in progress. Reset collected items before changing meals.':gap>0?'Your food basket is '+money(gap)+' above the money available for meals. Check for cheaper suitable swaps without changing your plan.':'Your current food basket estimate fits the available meal budget. You can still compare extra savings without replacing favourite dinners. Actual prices may differ.';
+  if(state.paydayBackup)msg.textContent='Restore your regular plan before comparing additional swaps.';
+  if(budgetRescuePreview){const byId=new Map(allDinners().map(m=>[m.id,m.n]));const swaps=budgetRescuePreview.candidate.map((id,i)=>id===state.plan[i]?null:'Day '+(i+1)+': '+(byId.get(state.plan[i])||'Dinner')+' → '+(byId.get(id)||'Dinner')).filter(Boolean);msg.textContent+=' Proposed changes: '+swaps.join('; ')+'.';}
 }
 let paydayPreview=null;
 function paydayKey(){return JSON.stringify([budgetRescueKey(),state.adults,state.children,state.days,state.customRecipes,state.paydayBackup,state.useWeeklyOffers,state.planGeneration])}
