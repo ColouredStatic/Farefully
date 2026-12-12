@@ -1388,7 +1388,7 @@ function renderFavourites(){
  async function ffCookOncePreview(){
    const out=document.getElementById('ffCookOnceOutput'),btn=document.getElementById('ffCookOncePreview');
    if(!out||!btn||!ffCookOnceAvailable())return;
-   const request=++ffCookOnceRequest;btn.disabled=true;out.textContent='Comparing full shopping packs…';
+   const request=++ffCookOnceRequest;ffCookOnceCandidate=null;const apply=document.getElementById('ffCookOnceApply');if(apply)apply.hidden=true;btn.disabled=true;out.textContent='Comparing full shopping packs…';
    try{
      const {planCookOnce}=await import('./cook-once.mjs?v=1');
      if(request!==ffCookOnceRequest||!ffCookOnceAvailable())return;
@@ -1680,10 +1680,11 @@ function cupboardMealQuote(m,retailer=selectedRetailer(),stock=state.pantry){
  }
  return {id:m.id,name:m.n,time:m.t,covered,count:ingredients.length,missing,total,fit:fitScore(m)};
 }
-function cupboardMealOptions(maxPennies){
+function cupboardMealOptions(maxPennies,useFirst=''){
  if(!Number.isSafeInteger(maxPennies)||maxPennies<0)return [];
  const shop=selectedRetailer();
- return allDinners().map(m=>cupboardMealQuote(m,shop)).filter(x=>x&&x.total<=maxPennies)
+ if(useFirst&&(!P[useFirst]||!(Number(state.pantry[useFirst])>0)))return [];
+ return allDinners().filter(m=>!useFirst||Number(effectiveIngredients(m.i)[useFirst])>0).map(m=>cupboardMealQuote(m,shop)).filter(x=>x&&x.total<=maxPennies)
   .sort((a,b)=>a.total-b.total||b.covered/b.count-a.covered/a.count||b.fit-a.fit||a.time-b.time||a.name.localeCompare(b.name));
 }
 function renderCupboardMeals(){
@@ -1692,13 +1693,16 @@ function renderCupboardMeals(){
  if(!state.setupComplete||!state.dietComplete||!state.tasteComplete){out.textContent='Finish household setup so meals respect your dietary needs and preferences.';return}
  const cash=actualPennies(limit.value);
  if(cash===null){out.textContent='Enter a valid top-up budget, including £0 if you cannot spend anything.';return}
- const choices=cupboardMealOptions(cash);
- if(!choices.length){out.textContent='No suitable dinner found within this top-up estimate. Check the quantities in your pantry, or try a different limit. No dietary exclusions have been relaxed.';return}
+ const first=document.getElementById('ffUseFirstIngredient');let useFirst='';
+ if(first){const keys=Object.keys(state.pantry||{}).filter(k=>P[k]&&Number(state.pantry[k])>0).sort((a,b)=>P[a].n.localeCompare(P[b].n));const previous=first.value;first.innerHTML='<option value="">Any pantry ingredient</option>'+keys.map(k=>'<option value="'+esc(k)+'">'+esc(P[k].n)+' · '+esc(fmtQty(k,state.pantry[k]))+'</option>').join('');first.value=keys.includes(previous)?previous:'';useFirst=first.value;}
+ const choices=cupboardMealOptions(cash,useFirst);
+ if(!choices.length){out.textContent='No suitable dinner found for the selected ingredient and top-up estimate. Check pantry quantities or change the filter or budget. No dietary exclusions have been relaxed.';return}
  out.innerHTML='<p class="small">'+choices.length+' suitable dinner option(s) · showing up to 10 · '+esc(selectedRetailer())+' modelled pack prices</p>'+choices.slice(0,10).map(x=>{
  const missing=x.missing.map(y=>esc(P[y.id].n)+' — need '+esc(fmtQty(y.id,y.short))+'; buy '+y.packs+' × '+esc(shoppingPackLabel(y.id,P[y.id].pack,P[y.id].u))+' ('+money(y.line/100)+')').join('</li><li>');
  return '<div style="padding:12px 0;border-top:1px solid #e5ede4"><b>'+esc(x.name)+'</b><div class="small">'+x.time+' min · '+x.covered+' of '+x.count+' ingredients fully covered</div><p style="font-weight:750;margin:5px 0">'+(x.total===0?'£0 estimated top-up · all listed ingredients covered':money(x.total/100)+' estimated top-up')+'</p>'+(missing?'<details><summary>Missing ingredients and packs</summary><ul><li>'+missing+'</li></ul></details>':'')+'<button type="button" class="soft" style="margin-top:7px" data-ff-action="open-cupboard-recipe" data-meal-id="'+esc(x.id)+'">View recipe</button></div>';
  }).join('');
 }
+{const useFirst=document.getElementById('ffUseFirstIngredient');if(useFirst)useFirst.addEventListener('change',renderCupboardMeals);}
 function openCupboardRecipe(id){
  const m=allDinners().find(x=>x.id===id);
  if(!m||hardBlocked(m)){showToast('This recipe is no longer suitable. Check your pantry options again.');return}
@@ -2388,6 +2392,7 @@ function showRecipe(m,planDay=null){
   const explanation=document.getElementById('recipeFitDetails');
   if(explanation)explanation.innerHTML=householdFitExplanation(m,true);
   const doubleBatch=planDay!==null&&ffCookOnceValidLink()?.from===planDay;
+  if(doubleBatch)document.getElementById('recipePeople').textContent=(state.adults+state.children)+' people × 2 meals';
   const prep=document.getElementById('recipePrep'),prepHtml=prepDetail(m)+offerBadge(m)+(doubleBatch?'<p><b>Cook two household batches.</b> Ingredient quantities below include both. Follow the original method in two batches if necessary; serve one and refrigerate the other within two hours for tomorrow’s lunch.</p>':'');prep.innerHTML=prepHtml;prep.classList.toggle('show',!!prepHtml);
   const f=pf()*(doubleBatch?2:1);
   const recipeIng=effectiveIngredients(m.i);
