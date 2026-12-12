@@ -21,7 +21,7 @@ vm.runInContext(stripped,ctx);
 const run=code=>vm.runInContext(code,ctx,{timeout:20000});
 run("FAREFULLY_FEATURES={plus:true,may_generate_14_day:true,paid_plan_limits_live:true,available:true}");
 assert.match(html,/id="basketBudgetInsights"/,'Basket should explain how estimates are assembled');
-assert.match(html,/app\.js\?v=1207/,'Release must invalidate the cached planner JavaScript');
+assert.match(html,/app\.js\?v=1209/,'Release must invalidate the cached planner JavaScript');
 assert.match(raw,/Model difference/,'Retailer model comparisons must not claim real savings');
 assert.match(raw,/x\.q\.matched>0/,'No recent-match badge without matched ingredient lines');
 assert.match(raw,/No current supermarket price matches/,'No real-time pricing claims from stale data');
@@ -244,3 +244,22 @@ assert.equal(fullAudit.items.length,250);
 assert.equal(new Set(fullAudit.items.map(x=>x.id)).size,250);
 assert.deepEqual(fullAudit.items.map(x=>x.id).sort(),JSON.parse(run('JSON.stringify(Object.keys(P))')).sort());
 for(const item of fullAudit.items){const model=JSON.parse(run('JSON.stringify(P['+JSON.stringify(item.id)+'])'));assert.equal(item.price,model.p);assert.equal(item.pack,model.pack);assert.equal(item.unit,model.u);assert.ok(model.p>0&&Number.isFinite(model.p));if(item.status==='historical-or-approximate-reference')assert.ok(item.price>=item.previousPrice,'Historical references must not reduce the budget');if(item.status==='unresolved-retained-estimate')assert.ok(!item.referenceUrl,'Unresolved entries must not pretend to have sources');}
+
+// Actual planner context: linked lunch must count source ingredients twice, not buy original lunch.
+run("state=def();state.supermarket='Aldi';state.plan=['lentilbolo','cottage'];state.planGeneration=5;state.packedLunchMode=false;calc()");
+const originalNeed=JSON.parse(run("JSON.stringify(state.need)"));
+const extraDinner=JSON.parse(run("JSON.stringify(effectiveIngredients(meal(0).i))"));
+const removedLunch=JSON.parse(run("JSON.stringify(effectiveIngredients(slotFor(lunch,1).i))"));
+const factor=run("pf()");
+run("state.cookOnceLink=ffCookOnceMakeLink({from:0,to:1});calc()");
+assert.equal(run("!!ffCookOnceValidLink()"),true);
+const linkedNeed=JSON.parse(run("JSON.stringify(state.need)"));
+for(const id of new Set([...Object.keys(originalNeed),...Object.keys(extraDinner),...Object.keys(removedLunch)]))assert.ok(Math.abs((linkedNeed[id]||0)-((originalNeed[id]||0)+factor*((extraDinner[id]||0)-(removedLunch[id]||0))))<1e-7,'Incorrect linked ingredient '+id);
+assert.equal(run("ffCookOnceLunch(1).id"),'lentilbolo');
+run("state.plan[0]='cottage';calc()");assert.equal(run("ffCookOnceValidLink()===null"),true);
+run("state.plan[0]='lentilbolo';calc()");assert.equal(run("!!ffCookOnceValidLink()"),true,'Hypothetical swap must not permanently remove a saved link');
+run("state.ratings.lentilbolo='never';calc()");assert.equal(run("ffCookOnceValidLink()===null"),true);
+run("delete state.ratings.lentilbolo;state.adults++;calc()");assert.equal(run("ffCookOnceValidLink()===null"),true);
+run("state.adults--;state.cookOnceLink=null;calc()");
+assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),originalNeed);
+console.log('Linked meal accounting, dietary and portion changes, hypothetical swaps, and undo passed');
