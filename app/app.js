@@ -399,7 +399,7 @@ function migrateLegacyStorage(){
 migrateLegacyStorage();
 let profiles=JSON.parse(store.get(PK)||'[]'),active=store.get(AK),state=null;
 function def(){return{
-  adults:2,children:3,days:7,budget:200,extrasAllowance:0,personalPrices:[],packedLunchMode:false,cookOnceLink:null,paydayBackup:null,trolley:null,receiptHistory:[],avoid:[],pantry:{},plan:[],basket:{},need:{},total:0,checked:{},
+  adults:2,children:3,days:7,budget:200,extrasAllowance:0,personalPrices:[],packedLunchMode:false,cookOnceLink:null,paydayBackup:null,trolley:null,receiptHistory:[],freezerMeals:[],avoid:[],pantry:{},plan:[],basket:{},need:{},total:0,checked:{},
   supermarket:'',autoRetailer:'Aldi',loyaltyPricing:true,useWeeklyOffers:true,taste:{proteins:{},styles:{},ingredients:{}},maxTime:45,vegFrequency:'some',fishFrequency:'some',
   novelty:'balanced',priority:'balance',ratings:{},tasteComplete:false,planGeneration:0,recentPlans:[],
   dietPattern:'omnivore',avoidGroups:[],allergens:[],dietComplete:false,setupComplete:false,customRecipes:[],shoppingExtras:[]
@@ -421,7 +421,7 @@ function def(){return{
   state.personalPrices=normalisePersonalPrices(state.personalPrices);
   state.packedLunchMode=state.packedLunchMode===true;
   if(!state.cookOnceLink||typeof state.cookOnceLink!=='object'||Array.isArray(state.cookOnceLink))state.cookOnceLink=null;
-  state.trolley=normaliseTrolley(state.trolley);state.receiptHistory=normaliseReceipts(state.receiptHistory);
+  state.trolley=normaliseTrolley(state.trolley);state.receiptHistory=normaliseReceipts(state.receiptHistory);state.freezerMeals=ffNormalizeFreezer(state.freezerMeals);
   if(typeof state.setupComplete!=='boolean')state.setupComplete=false;
   if(typeof state.supermarket!=='string')state.supermarket='';
   if(!RETAILERS[state.autoRetailer])state.autoRetailer='Aldi';
@@ -1530,7 +1530,7 @@ function renderUnsafe(){
         +(biggest?'Largest estimated basket lines: '+biggest+'.':'');
     }
   }
-  renderPantryPicker();renderPantryHighlights();renderCupboardMeals();renderRetailerComparison();renderWeeklyOffers();
+  renderPantryPicker();renderPantryHighlights();ffRenderFreezer();ffRenderPlusReceiptInsights();renderCupboardMeals();renderRetailerComparison();renderWeeklyOffers();
   const shopSummary=autoShop?`No preference → ${retailer} lowest model estimate`:state.supermarket;
   document.getElementById('householdCard').innerHTML=`<p><b>Adults:</b> ${state.adults}</p><p><b>Children:</b> ${state.children}</p><p><b>Plan:</b> ${state.days} days</p><p><b>Whole-shop budget:</b> ${money(state.budget)}</p><p><b>Reserved for extras:</b> ${money(normaliseExtrasAllowance(state.extrasAllowance))}</p><p><b>Meal ingredient target:</b> ${money(mealBudgetTarget())}</p><p><b>Supermarket:</b> ${esc(shopSummary||'Not selected')}</p><p><b>Loyalty pricing:</b> ${state.loyaltyPricing?'On':'Off'}</p><p><b>Weekly offers in planning:</b> ${state.useWeeklyOffers?'On':'Off'}</p><p><b>Diet:</b> ${esc(state.dietPattern==='omnivore'?'No specific diet':state.dietPattern)}</p><p><b>Extra exclusions:</b> ${esc((state.avoidGroups||[]).join(', ')||'None')}</p><p><b>Allergen filters:</b> ${esc((state.allergens||[]).join(', ')||'None')}</p><p><b>Not keen:</b> ${esc(Object.entries(state.taste?.proteins||{}).filter(([k,v])=>v===-1&&k!=='Halloumi & cheese').map(([k])=>k).concat(Object.entries(state.taste?.styles||{}).filter(([,v])=>v===-1).map(([k])=>k),Object.entries(state.taste?.ingredients||{}).filter(([,v])=>v===-1).map(([k])=>k)).join(', ')||'None')}</p><p><b>Never suggest:</b> ${esc(Object.entries(state.taste?.proteins||{}).filter(([k,v])=>v===-2&&k!=='Halloumi & cheese').map(([k])=>k).concat(Object.entries(state.taste?.styles||{}).filter(([,v])=>v===-2).map(([k])=>k),Object.entries(state.taste?.ingredients||{}).filter(([,v])=>v===-2).map(([k])=>k),(state.avoid||[])).join(', ')||'Nothing added')}</p><p><b>Weeknight time:</b> ${state.maxTime>=999?'No limit':state.maxTime+' minutes'}</p><p><b>Priority:</b> ${esc({budget:'Lowest cost',family:'Everyone eats it',quick:'Quick cooking',variety:'More variety',balance:'Balanced'}[state.priority]||'Balanced')}</p><div class="profile-summary"><b>Taste Profile:</b> ${state.tasteComplete?'Active · recommendations ranked for this household':'Not finished yet'}</div><p><b>Profile:</b> ${state.setupComplete&&state.tasteComplete?'Ready':'Setup incomplete'}</p>`;
   applyAccessibility();save()
@@ -1657,6 +1657,76 @@ function quickPantry(id){
   state.pantry[id]=(state.pantry[id]||0)+row.quick;
   calc();render();showToast(`${row.name} added to pantry`)
 }
+
+ // Cooked freezer portions are separate from raw ingredient pantry stock.
+ function ffDateKey(value){
+   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+   const date=new Date(value+'T00:00:00Z');
+   return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value?value:null;
+ }
+ function ffTodayKey(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');}
+ function ffNormalizeFreezer(rows,today=ffTodayKey()){
+   const seen=new Set(),out=[];
+   for(const row of Array.isArray(rows)?rows:[]){
+     if(!row||typeof row.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.id)||seen.has(row.id)||typeof row.name!=='string')continue;
+     const name=row.name.trim().slice(0,100),frozen=ffDateKey(row.frozen),review=ffDateKey(row.review);
+     if(!name||!frozen||frozen>today||!Number.isInteger(row.portions)||row.portions<1||row.portions>100)continue;
+     seen.add(row.id);out.push({id:row.id,name,portions:row.portions,frozen,review:review&&review>=frozen?review:null});
+     if(out.length>=100)break;
+   }
+   return out.sort((a,b)=>(a.review||'9999-99-99').localeCompare(b.review||'9999-99-99')||a.frozen.localeCompare(b.frozen)||a.id.localeCompare(b.id));
+ }
+ function ffFreezerConsume(rows,id,quantity,today=ffTodayKey()){
+   const clean=ffNormalizeFreezer(rows,today),entry=clean.find(x=>x.id===id);
+   if(!entry||!Number.isInteger(quantity)||quantity<1||quantity>entry.portions)return null;
+   return clean.map(x=>x.id===id?{...x,portions:x.portions-quantity}:x).filter(x=>x.portions>0);
+ }
+ function ffRenderFreezer(){
+   const out=document.getElementById('ffFreezerList'),summary=document.getElementById('ffFreezerSummary'),form=document.getElementById('ffFreezerForm');if(!out||!summary||!form)return;
+   const today=ffTodayKey(),rows=ffNormalizeFreezer(state.freezerMeals,today);
+   const frozen=document.getElementById('ffFreezerFrozen'),review=document.getElementById('ffFreezerReview');
+   frozen.max=today;if(!frozen.value)frozen.value=today;review.min=frozen.value;
+   form.querySelectorAll('input,button').forEach(el=>el.disabled=!active);
+   summary.textContent=rows.reduce((n,r)=>n+r.portions,0)+' individual portions in '+rows.length+' saved batch'+(rows.length===1?'':'es')+'. '+rows.filter(r=>r.review&&r.review<=today).length+' batch(es) due for a stock review.';
+   out.innerHTML=rows.map(r=>'<div class="ff-review-row"><div><b>'+esc(r.name)+'</b><div class="small">'+r.portions+' portion'+(r.portions===1?'':'s')+' · Frozen '+esc(r.frozen)+(r.review?' · '+(r.review<=today?'Review due ':'Review on ')+esc(r.review):'')+'</div></div><div><button class="soft" type="button" data-ff-freezer-use="'+esc(r.id)+'" '+(!active?'disabled':'')+'>Remove 1 portion</button> <button class="soft" type="button" data-ff-freezer-remove="'+esc(r.id)+'" '+(!active?'disabled':'')+'>Remove batch</button></div></div>').join('')||'<p class="small">No cooked portions logged yet.</p>';
+ }
+ {const form=document.getElementById('ffFreezerForm'),list=document.getElementById('ffFreezerList');if(form&&list){
+   form.addEventListener('submit',event=>{
+     event.preventDefault();if(!active)return;
+     const rows=ffNormalizeFreezer(state.freezerMeals),name=document.getElementById('ffFreezerName'),portions=document.getElementById('ffFreezerPortions'),frozen=document.getElementById('ffFreezerFrozen'),review=document.getElementById('ffFreezerReview');
+     const id='fz-'+(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+     const entry={id,name:name.value,portions:Number(portions.value),frozen:frozen.value,review:review.value||null};
+     if(rows.length>=100||!name.value.trim()||review.value&&(!ffDateKey(review.value)||review.value<frozen.value)||ffNormalizeFreezer([entry]).length!==1){showToast('Check the batch name, portion count and dates. Up to 100 batches can be stored.');return;}
+     state.freezerMeals=ffNormalizeFreezer([...rows,entry]);save();name.value='';portions.value='1';review.value='';ffRenderFreezer();showToast('Cooked batch logged separately from the shopping basket.');
+   });
+   form.addEventListener('change',()=>{const f=document.getElementById('ffFreezerFrozen'),r=document.getElementById('ffFreezerReview');r.min=f.value;});
+   list.addEventListener('click',event=>{
+     if(!active)return;const use=event.target.closest?.('[data-ff-freezer-use]'),remove=event.target.closest?.('[data-ff-freezer-remove]');
+     if(use){const next=ffFreezerConsume(state.freezerMeals,use.dataset.ffFreezerUse,1);if(!next)return;state.freezerMeals=next;}
+     else if(remove){if(!window.confirm('Remove this batch from your freezer log?'))return;state.freezerMeals=ffNormalizeFreezer(state.freezerMeals).filter(x=>x.id!==remove.dataset.ffFreezerRemove);}
+     else return;save();ffRenderFreezer();
+   });
+ }}
+ // Receipt-period analysis uses entered amounts, not inferred savings or a payment ledger.
+ function ffReceiptPeriod(rows,days,today=ffTodayKey()){
+   if(![30,90].includes(days)||!ffDateKey(today))return null;
+   const end=Date.parse(today+'T00:00:00Z'),start=end-(days-1)*86400000;
+   const valid=normaliseReceipts(rows).filter(r=>{const day=ffDateKey(r.date.slice(0,10));if(!day)return false;const stamp=Date.parse(day+'T00:00:00Z');return stamp>=start&&stamp<=end;});
+   const sum=valid.reduce((s,r)=>({actual:s.actual+r.actual,budget:s.budget+r.budget,estimate:s.estimate+r.estimate}),{actual:0,budget:0,estimate:0});
+   return {...sum,count:valid.length,budgetDifference:sum.budget-sum.actual,estimateDifference:sum.estimate-sum.actual,mean:valid.length?Math.round(sum.actual/valid.length):null};
+ }
+ function ffRenderPlusReceiptInsights(){
+   const out=document.getElementById('ffPlusReceiptInsights'),period=document.getElementById('ffPlusReceiptPeriod');if(!out||!period)return;
+   const allowed=FAREFULLY_FEATURES.available&&FAREFULLY_FEATURES.plus===true;
+   period.disabled=!allowed;out.textContent='';
+   if(!allowed){out.textContent='Plus unlocks a 30- and 90-day view of your entered shopping totals. Your individual checkout records remain free.';return;}
+   const days=Number(period.value),r=ffReceiptPeriod(state.receiptHistory,days);
+   if(!r?.count){out.textContent='No final checkout totals recorded in this period. Use the shopping trolley to record them.';return;}
+   const delta=(n,label)=>n===0?'Matches '+label:money(Math.abs(n)/100)+(n>0?' below ':' above ')+label;
+   out.innerHTML='<p><b>'+money(r.actual/100)+'</b> entered across '+r.count+' recorded shop'+(r.count===1?'':'s')+' · last '+days+' days</p><div class="ff-review-row"><span>Average recorded shop</span><b>'+money(r.mean/100)+'</b></div><div class="ff-review-row"><span>Combined starting budgets '+money(r.budget/100)+'</span><b>'+esc(delta(r.budgetDifference,'budget'))+'</b></div><div class="ff-review-row"><span>Combined starting estimates '+money(r.estimate/100)+'</span><b>'+esc(delta(r.estimateDifference,'estimate'))+'</b></div><p class="small">Based only on saved checkout records (up to 52), which may not cover every shop. A budget underspend is not proof that Farefully saved that amount. Membership cost is not deducted; your actual subscription or gift status may differ.</p>';
+ }
+ {const period=document.getElementById('ffPlusReceiptPeriod');if(period)period.addEventListener('change',ffRenderPlusReceiptInsights);}
+
 function renderPantryHighlights(){
   const el=document.getElementById('pantryHighlights');if(!el)return;
   const icons={Produce:'🥕',Dairy:'🥛',Meat:'🍗',Fish:'🐟',Frozen:'❄️',Bakery:'🍞','Plant protein':'🌱','Dairy alternatives':'🌿',Cupboard:'🥫',Breakfast:'🥣',Snacks:'🍎'};
@@ -2653,6 +2723,7 @@ async function cloudRefreshFeatureAccess(){
   farefullyUpdatePaidControls();
 }
 function farefullyUpdatePaidControls(){
+  ffRenderPlusReceiptInsights();
   const panel=document.getElementById('plusBasketPanel');
   const note=document.getElementById('plusBasketUpsell');
   if(panel){
