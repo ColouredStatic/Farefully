@@ -21,7 +21,7 @@ vm.runInContext(stripped,ctx);
 const run=code=>vm.runInContext(code,ctx,{timeout:20000});
 run("FAREFULLY_FEATURES={plus:true,may_generate_14_day:true,paid_plan_limits_live:true,available:true}");
 assert.match(html,/id="basketBudgetInsights"/,'Basket should explain how estimates are assembled');
-assert.match(html,/app\.js\?v=1209/,'Release must invalidate the cached planner JavaScript');
+assert.match(html,/app\.js\?v=1210/,'Release must invalidate the cached planner JavaScript');
 assert.match(raw,/Model difference/,'Retailer model comparisons must not claim real savings');
 assert.match(raw,/x\.q\.matched>0/,'No recent-match badge without matched ingredient lines');
 assert.match(raw,/No current supermarket price matches/,'No real-time pricing claims from stale data');
@@ -271,3 +271,19 @@ assert.ok(run("cupboardMealOptions(10000,'carrots').every(x=>Number(effectiveIng
 assert.equal(run("cupboardMealOptions(10000,'rice').length"),0);
 assert.equal(run("JSON.stringify(state.pantry)"),useFirstBefore);
 console.log('Use-first pantry ingredient filter passed');
+
+// Frozen cooked meals are separate from the pantry; invalid quantities never deplete stock.
+run("state=def();state.supermarket='Aldi';state.plan=['lentilbolo','cottage'];calc()");
+const freezerBasketBefore=run("JSON.stringify(state.need)");
+run("state.freezerMeals=ffNormalizeFreezer([{id:'a',name:'Soup',portions:4,frozen:'2026-12-01',review:'2026-12-10'}],'2026-12-12');calc()");
+assert.equal(run("JSON.stringify(state.need)"),freezerBasketBefore);
+assert.equal(run("ffFreezerConsume(state.freezerMeals,'a',1,'2026-12-12')[0].portions"),3);
+assert.equal(run("ffFreezerConsume(state.freezerMeals,'a',5,'2026-12-12')===null"),true);
+assert.equal(run("ffFreezerConsume(state.freezerMeals,'a',4,'2026-12-12').length"),0);
+assert.equal(run("state.freezerMeals[0].portions"),4);
+assert.equal(run("ffDateKey('2026-02-30')===null"),true);
+assert.equal(run("ffNormalizeFreezer([{id:'x',name:'Soup',portions:1,frozen:'2026-12-13'}],'2026-12-12').length"),0);
+const receiptFixture=[{date:'2026-12-12',actual:8000,budget:10000,estimate:8500},{date:'2026-11-13',actual:12000,budget:10000,estimate:11000},{date:'2026-11-12',actual:4000,budget:6000,estimate:5000},{date:'2026-12-13',actual:1,budget:100,estimate:100}];
+assert.deepEqual(JSON.parse(run("JSON.stringify(ffReceiptPeriod("+JSON.stringify(receiptFixture)+",30,'2026-12-12'))")),{actual:20000,budget:20000,estimate:19500,count:2,budgetDifference:0,estimateDifference:-500,mean:10000});
+assert.equal(run("ffReceiptPeriod("+JSON.stringify(receiptFixture)+",90,'2026-12-12').count"),3);
+console.log('Freezer ledger separation and spending-period checks passed');
