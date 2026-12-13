@@ -8,7 +8,7 @@ const raw=readFileSync(new URL('../app/app.js',import.meta.url),'utf8');
 const stripped=raw.replace(/\bbootstrapFarefully\(\);\s*$/,'');
 assert.notEqual(stripped,raw,'Test should run without network login');
 const el={style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},dataset:{},
- value:'',checked:false,innerHTML:'',textContent:'',addEventListener(){},setAttribute(){},querySelectorAll(){return []}};
+ value:'',checked:false,innerHTML:'',textContent:'',addEventListener(){},setAttribute(){},querySelector(){return null},querySelectorAll(){return []}};
 const store=new Map();
 const ctx=vm.createContext({
  document:{documentElement:el,body:el,getElementById:()=>el,querySelectorAll:()=>[],querySelector:()=>el,addEventListener(){}},
@@ -21,7 +21,7 @@ vm.runInContext(stripped,ctx);
 const run=code=>vm.runInContext(code,ctx,{timeout:20000});
 run("FAREFULLY_FEATURES={plus:true,may_generate_14_day:true,paid_plan_limits_live:true,available:true}");
 assert.match(html,/id="basketBudgetInsights"/,'Basket should explain how estimates are assembled');
-assert.match(html,/app\.js\?v=1211/,'Release must invalidate the cached planner JavaScript');
+assert.match(html,/app\.js\?v=1212/,'Release must invalidate the cached planner JavaScript');
 assert.match(raw,/Model difference/,'Retailer model comparisons must not claim real savings');
 assert.match(raw,/x\.q\.matched>0/,'No recent-match badge without matched ingredient lines');
 assert.match(raw,/No current supermarket price matches/,'No real-time pricing claims from stale data');
@@ -309,3 +309,20 @@ assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),freezerLinked);
 run("state.freezerDinner=null;calc()");assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),freezerOriginal);
 run("state=null;active=null;farefullyUpdatePaidControls()");
 console.log('Freezer dinner allocation, stock and startup checks passed');
+
+// Multiple leftover allocations share one basket; membership limits new proposals only.
+run("state=def();active='multi-test';state.supermarket='Aldi';state.plan=['lentilbolo','lentilpie','cottage'];state.planGeneration=8;calc()");
+const multiBase=JSON.parse(run("JSON.stringify(state.need)"));
+const multiDinners=JSON.parse(run("JSON.stringify([effectiveIngredients(meal(0).i),effectiveIngredients(meal(1).i)])"));
+const multiLunches=JSON.parse(run("JSON.stringify([effectiveIngredients(slotFor(lunch,1).i),effectiveIngredients(slotFor(lunch,2).i)])"));
+const multiFactor=run("pf()");
+run("state.cookOnceLink=[ffCookOnceMakeLink({from:0,to:1}),ffCookOnceMakeLink({from:1,to:2})];calc()");
+assert.equal(run("ffCookOnceValidLinks().length"),2);
+const multiNeed=JSON.parse(run("JSON.stringify(state.need)"));
+for(const id of new Set([...Object.keys(multiBase),...Object.keys(multiNeed)]))assert.ok(Math.abs((multiNeed[id]||0)-((multiBase[id]||0)+multiFactor*(multiDinners.reduce((s,m)=>s+(m[id]||0),0)-multiLunches.reduce((s,m)=>s+(m[id]||0),0))))<1e-7,'Incorrect multi-link quantity '+id);
+assert.equal(run("ffCookOnceValidLinks([...state.cookOnceLink,state.cookOnceLink[0]]).length"),2);
+run("FAREFULLY_FEATURES={available:true,plus:false};");assert.equal(run("ffCookOnceLimit()"),1);assert.equal(run("ffCookOnceValidLinks().length"),2);
+run("FAREFULLY_FEATURES={available:true,plus:true};");assert.equal(run("ffCookOnceLimit()"),2);
+run("state.ratings.lentilbolo='never';calc()");assert.equal(run("ffCookOnceValidLinks().length"),1);assert.equal(run("ffCookOnceLunch(2).id"),'lentilpie');
+run("delete state.ratings.lentilbolo;state.cookOnceLink=null;calc()");assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),multiBase);
+console.log('Multiple leftover allocations, membership and independent invalidation passed');
