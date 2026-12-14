@@ -422,7 +422,7 @@ function def(){return{
   state.packedLunchMode=state.packedLunchMode===true;
   if(!state.cookOnceLink||typeof state.cookOnceLink!=='object')state.cookOnceLink=null;
   if(Array.isArray(state.cookOnceLink))state.cookOnceLink=state.cookOnceLink.slice(0,7);
-  state.trolley=normaliseTrolley(state.trolley);state.receiptHistory=normaliseReceipts(state.receiptHistory);state.freezerMeals=ffNormalizeFreezer(state.freezerMeals);if(!state.freezerDinner||typeof state.freezerDinner!=='object'||Array.isArray(state.freezerDinner))state.freezerDinner=null;
+  state.trolley=normaliseTrolley(state.trolley);state.receiptHistory=normaliseReceipts(state.receiptHistory);state.freezerMeals=ffNormalizeFreezer(state.freezerMeals);if(!state.freezerDinner||typeof state.freezerDinner!=='object')state.freezerDinner=null;if(Array.isArray(state.freezerDinner))state.freezerDinner=state.freezerDinner.slice(0,14);
   if(typeof state.setupComplete!=='boolean')state.setupComplete=false;
   if(typeof state.supermarket!=='string')state.supermarket='';
   if(!RETAILERS[state.autoRetailer])state.autoRetailer='Aldi';
@@ -1195,7 +1195,7 @@ function renderPayday(){
 }
 function rebuildPlan(){build();render();go('plan');showToast('Fresh plan built from your current preferences')}
 function calc(){
-  const need={},f=pf(),linked=ffCookOnceValidLinks(),frozen=ffFreezerDinnerValid();
+  const need={},f=pf(),linked=ffCookOnceValidLinks(),frozen=ffFreezerValidDinners();
   for(let i=0;i<state.plan.length;i++){
     add(need,ffCookOnceDayNeed(i,f,linked,frozen));
   }
@@ -1349,10 +1349,10 @@ function renderFavourites(){
  function ffCookOnceStoredLinks(raw=state?.cookOnceLink){return Array.isArray(raw)?raw.slice(0,7):raw?[raw]:[];}
  function ffCookOnceValidLinks(raw=state?.cookOnceLink){
    if(!state)return [];
-   const frozen=ffFreezerDinnerValid(),from=new Set(),to=new Set(),out=[];
+   const frozen=ffFreezerValidDinners(),from=new Set(),to=new Set(),out=[];
    for(const row of ffCookOnceStoredLinks(raw)){
      const link=ffCookOnceValidLink(row);
-     if(!link||frozen?.day===link.from||from.has(link.from)||to.has(link.to))continue;
+     if(!link||frozen.some(x=>x.day===link.from)||from.has(link.from)||to.has(link.to))continue;
      from.add(link.from);to.add(link.to);out.push(link);
    }
    return out.sort((a,b)=>a.from-b.from);
@@ -1360,12 +1360,13 @@ function renderFavourites(){
  // Membership gates new multi-link creation; already saved allocations remain
  // intact on expiry so an active shopping list is not unexpectedly changed.
  function ffCookOnceLimit(){return FAREFULLY_FEATURES.available&&FAREFULLY_FEATURES.plus===true?Math.min(7,Math.max(1,state.plan.length-1)):1;}
- function ffCookOnceDayNeed(day,f=pf(),links=ffCookOnceValidLinks(),frozen=ffFreezerDinnerValid()){
+ function ffCookOnceDayNeed(day,f=pf(),links=ffCookOnceValidLinks(),frozen=ffFreezerValidDinners()){
    const rows=Array.isArray(links)?links:links?[links]:[];
    const need={};for(const arr of [breakfast,snacks]){const m=slotFor(arr,day);if(m)add(need,effectiveIngredients(m.i),f);}
    const l=slotFor(lunch,day),m=meal(day);
    if(l&&!rows.some(x=>x.to===day))add(need,effectiveIngredients(l.i),f);
-   if(m&&frozen?.day!==day)add(need,effectiveIngredients(m.i),f*(rows.some(x=>x.from===day)?2:1));
+   const frozenRows=Array.isArray(frozen)?frozen:frozen?[frozen]:[];
+   if(m&&!frozenRows.some(x=>x.day===day))add(need,effectiveIngredients(m.i),f*(rows.some(x=>x.from===day)?2:1));
    return need;
  }
  function ffCookOnceLunch(day){const link=ffCookOnceValidLinks().find(x=>x.to===day);return link?meal(link.from):slotFor(lunch,day);}
@@ -1384,9 +1385,9 @@ function renderFavourites(){
  function ffCookOnceAvailable(){return !!active&&state.plan.length>1&&!state.packedLunchMode&&!state.paydayBackup&&!state.cookOnceLink&&!basketReviewLocked();}
  function ffCookOnceDays(){
    const scale=m=>{const out={};if(m)add(out,effectiveIngredients(m.i),pf());return out;};
-   const frozen=ffFreezerDinnerValid();
+   const frozen=ffFreezerValidDinners();
    return state.plan.map((_,i)=>{
-     const m=frozen?.day===i?null:meal(i),l=slotFor(lunch,i),other={};
+     const m=frozen.some(x=>x.day===i)?null:meal(i),l=slotFor(lunch,i),other={};
      add(other,scale(slotFor(breakfast,i)));add(other,scale(slotFor(snacks,i)));
      return {dinner:m?{id:m.id,ingredients:scale(m)}:null,lunch:l?{ingredients:scale(l)}:null,other};
    });
@@ -1442,7 +1443,7 @@ function renderFavourites(){
  {const btn=document.getElementById('ffCookOncePreview');if(btn)btn.addEventListener('click',ffCookOncePreview);const apply=document.getElementById('ffCookOnceApply'),remove=document.getElementById('ffCookOnceRemove');if(apply)apply.addEventListener('click',ffCookOnceApply);if(remove)remove.addEventListener('click',ffCookOnceRemove);}
 
 function renderUnsafe(){
-  const invalidFrozen=!!state.freezerDinner&&!ffFreezerDinnerValid();if(invalidFrozen){state.freezerDinner=null;budgetRescuePreview=null;paydayPreview=null;}
+  const oldFrozen=ffFreezerStoredDinners(),validFrozen=ffFreezerValidDinners();const invalidFrozen=!!state.freezerDinner&&(!validFrozen.length||oldFrozen.length!==validFrozen.length);if(invalidFrozen){ffFreezerSaveDinners(validFrozen);budgetRescuePreview=null;paydayPreview=null;}
   const oldLinks=ffCookOnceStoredLinks(),validLinks=ffCookOnceValidLinks();const invalidLink=!!state.cookOnceLink&&(!validLinks.length||oldLinks.length!==validLinks.length);if(invalidLink){state.cookOnceLink=validLinks.length>1?validLinks:validLinks[0]||null;budgetRescuePreview=null;paydayPreview=null;}
   calc();renderPackedLunchMode();renderBasketReview();personalPriceEditor();renderFavourites();ffCookOnceRender();ffBudgetRealitySummary();if(invalidLink){const out=document.getElementById('ffCookOnceOutput');if(out)out.textContent='Your plan or dietary settings changed. Affected linked lunches have been removed and their original lunches restored. Review the updated basket before shopping.';}
   const p=prof(),hasPlan=state.plan.length>0,retailer=selectedRetailer(),autoShop=!RETAILERS[state.supermarket];
@@ -1466,7 +1467,7 @@ function renderUnsafe(){
     hero.style.backgroundImage=photoBackground(m0);document.getElementById('heroTitle').textContent=m0.n+' tonight';
     document.getElementById('heroTime').textContent=m0.t+' min';document.getElementById('heroPP').textContent=money(cost(m0)/(state.adults+state.children))+' pp';
     const pc=Object.keys(effectiveIngredients(m0.i)).filter(k=>(state.pantry[k]||0)>0).length;document.getElementById('heroPantry').textContent=pc+' pantry item'+(pc==1?'':'s');
-    heroAction.textContent=ffFreezerDinnerValid()?.day===0?'Freezer dinner details →':'Start cooking →';heroAction.onclick=()=>openRecipe(0);document.getElementById('heroPrep').innerHTML=prepBadges(m0)+offerBadge(m0)
+    heroAction.textContent=ffFreezerValidDinners().some(x=>x.day===0)?'Freezer dinner details →':'Start cooking →';heroAction.onclick=()=>openRecipe(0);document.getElementById('heroPrep').innerHTML=prepBadges(m0)+offerBadge(m0)
   }else{
     hero.style.backgroundImage='none';document.getElementById('heroTitle').textContent=matchingDinners>0?'Your plan is ready to generate':state.setupComplete?'No dinners meet all strict exclusions':'Set up your household';
     document.getElementById('heroTime').textContent=matchingDinners>0?matchingDinners+' matching dinners':'Review your settings';document.getElementById('heroPP').textContent='';document.getElementById('heroPantry').textContent='';document.getElementById('heroPrep').innerHTML='';
@@ -1480,7 +1481,7 @@ function renderUnsafe(){
   const prepMeals=state.plan.map((x,i)=>meal(i)).filter(Boolean),batchCount=prepMeals.filter(m=>prepFlags(m).batch).length,freezeCount=prepMeals.filter(m=>prepFlags(m).freeze).length,prepSummary=document.getElementById('prepSummary');
   if(prepMeals.length&&(batchCount||freezeCount)){prepSummary.style.display='flex';prepSummary.innerHTML=`<div><b>Meal-prep friendly plan</b><div class="prepcounts">${batchCount} batch-cook option${batchCount===1?'':'s'} · ${freezeCount} freezer-friendly option${freezeCount===1?'':'s'}</div></div><div class="prepbadges"><span class="prepbadge batch">🍲 Batch cook</span><span class="prepbadge freeze">❄️ Freezer friendly</span></div>`}else prepSummary.style.display='none';
   document.getElementById('days').innerHTML=state.plan.map((x,i)=>`<button class="day" data-ff-action="scroll-day" data-index="${i}"><b>${state.paydayBackup?'Day '+(i+1):['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i%7]}</b><div class="small">${i+1}</div></button>`).join('');
-  document.getElementById('plans').innerHTML=state.plan.map((x,i)=>{const m=meal(i),b=slotFor(breakfast,i),l=slotFor(lunch,i),sn=slotFor(snacks,i);return`<div class="meal card" id="m${i}"><img class="thumb" src="${image(m)}" data-ff-photo-id="${esc(m.id)}" loading="lazy" decoding="async" data-ff-action="open-recipe" data-index="${i}" alt="${esc(m.n)}"><div><div class="small" style="font-weight:800">DAY ${i+1}</div><h3 data-ff-action="open-recipe" data-index="${i}">${esc(m.n)}</h3><div class="small">⏱ ${m.t} min · ${money(cost(m)/(state.adults+state.children))} pp</div>${householdFitBadge(m)}${prepBadges(m)}${offerBadge(m)}<div class="desc">${esc(m.d)}</div>${householdFitExplanation(m)}${ffFreezerDinnerValid()?.day===i?'<div class="small"><b>Freezer dinner · original ingredients not on shopping list.</b></div>':''}${ffCookOnceValidLinks().some(x=>x.from===i)?'<div class="small"><b>Cook two household batches today; reserve one for tomorrow.</b></div>':''}<div class="mealextras"><b>Breakfast:</b> ${esc(safeSlotName(b))}<br><b>Lunch:</b> ${esc(ffCookOncePlanLunch(i))}<br><b>Snack:</b> ${esc(safeSlotName(sn))}</div><div class="actions"><button class="soft" data-ff-action="open-swap" data-index="${i}">↔ Swap</button></div></div><button class="chev" aria-label="Open ${esc(m.n)} recipe" data-ff-action="open-recipe" data-index="${i}">›</button></div>`}).join('')||planEmptyMessage(matchingDinners);
+  document.getElementById('plans').innerHTML=state.plan.map((x,i)=>{const m=meal(i),b=slotFor(breakfast,i),l=slotFor(lunch,i),sn=slotFor(snacks,i);return`<div class="meal card" id="m${i}"><img class="thumb" src="${image(m)}" data-ff-photo-id="${esc(m.id)}" loading="lazy" decoding="async" data-ff-action="open-recipe" data-index="${i}" alt="${esc(m.n)}"><div><div class="small" style="font-weight:800">DAY ${i+1}</div><h3 data-ff-action="open-recipe" data-index="${i}">${esc(m.n)}</h3><div class="small">⏱ ${m.t} min · ${money(cost(m)/(state.adults+state.children))} pp</div>${householdFitBadge(m)}${prepBadges(m)}${offerBadge(m)}<div class="desc">${esc(m.d)}</div>${householdFitExplanation(m)}${ffFreezerValidDinners().some(x=>x.day===i)?'<div class="small"><b>Freezer dinner · original ingredients not on shopping list.</b></div>':''}${ffCookOnceValidLinks().some(x=>x.from===i)?'<div class="small"><b>Cook two household batches today; reserve one for tomorrow.</b></div>':''}<div class="mealextras"><b>Breakfast:</b> ${esc(safeSlotName(b))}<br><b>Lunch:</b> ${esc(ffCookOncePlanLunch(i))}<br><b>Snack:</b> ${esc(safeSlotName(sn))}</div><div class="actions"><button class="soft" data-ff-action="open-swap" data-index="${i}">↔ Swap</button></div></div><button class="chev" aria-label="Open ${esc(m.n)} recipe" data-ff-action="open-recipe" data-index="${i}">›</button></div>`}).join('')||planEmptyMessage(matchingDinners);
 
   document.getElementById('basketTotal').textContent=money(state.total);
   const basketBudget=document.getElementById('basketRemain');
@@ -1709,66 +1710,88 @@ function quickPantry(id){
  // A freezer batch may replace one complete planned dinner after the household
  // explicitly verifies that the actual meal is identical to the current recipe.
  // Reservations do not remove stock until the household marks the meal eaten.
- function ffFreezerDinnerValid(raw=state?.freezerDinner){
-   if(!state||!raw||state.paydayBackup||!Number.isInteger(raw.day)||raw.day<0||raw.day>=state.plan.length||raw.generation!==state.planGeneration||raw.people!==state.adults+state.children||raw.factor!==pf())return null;
+
+ function ffFreezerStoredDinners(raw=state?.freezerDinner){return Array.isArray(raw)?raw.slice(0,14):raw?[raw]:[];}
+ function ffFreezerSaveDinners(rows){state.freezerDinner=rows.length>1?rows:rows[0]||null;}
+ function ffFreezerRowValid(raw){
+   if(!state||!raw||state.paydayBackup||!Number.isInteger(raw.day)||raw.day<0||raw.day>=state.plan.length||raw.generation!==state.planGeneration||!Number.isInteger(raw.people)||raw.people<1||raw.people!==state.adults+state.children||raw.factor!==pf())return null;
    const m=meal(raw.day);
    if(!ffCookOnceSourceValid(m)||m.id!==raw.recipeId||JSON.stringify(effectiveIngredients(m.i))!==raw.ingredients||typeof raw.batchName!=='string'||typeof raw.batchId!=='string')return null;
-   if(raw.eaten===true)return raw;
-   const batch=ffNormalizeFreezer(state.freezerMeals).find(x=>x.id===raw.batchId);
-   return batch&&batch.portions>=raw.people&&batch.name===raw.batchName?raw:null;
+   return raw;
  }
- function ffFreezerPlanAvailable(){return !!state&&!!active&&!state.freezerDinner&&!state.paydayBackup&&!basketReviewLocked()&&Number.isInteger(state.adults+state.children)&&state.adults+state.children>0;}
+ function ffFreezerValidDinners(raw=state?.freezerDinner){
+   if(!state)return [];
+   const batches=new Map(ffNormalizeFreezer(state.freezerMeals).map(x=>[x.id,x])),used=new Map(),recipes=new Map(),days=new Set(),out=[];
+   // Eaten allocations retain their historical basket exclusion but never reserve remaining stock.
+   const ordered=ffFreezerStoredDinners(raw).map(ffFreezerRowValid).filter(Boolean).sort((a,b)=>Number(b.eaten===true)-Number(a.eaten===true)||a.day-b.day);
+   for(const row of ordered){
+     if(days.has(row.day)||recipes.has(row.batchId)&&recipes.get(row.batchId)!==row.recipeId)continue;
+     if(row.eaten!==true){
+       const batch=batches.get(row.batchId),qty=(used.get(row.batchId)||0)+row.people;
+       if(!batch||batch.name!==row.batchName||qty>batch.portions)continue;
+       used.set(row.batchId,qty);
+     }
+     recipes.set(row.batchId,row.recipeId);days.add(row.day);out.push(row);
+   }
+   return out.sort((a,b)=>a.day-b.day);
+ }
+ // Legacy single-row callers continue to work.
+ function ffFreezerDinnerValid(raw=state?.freezerDinner){return ffFreezerValidDinners(raw)[0]||null;}
+ function ffFreezerReserved(batchId,rows=ffFreezerValidDinners()){return rows.filter(x=>x.batchId===batchId&&x.eaten!==true).reduce((n,x)=>n+x.people,0);}
+ function ffFreezerPlanAvailable(){return !!state&&!!active&&!state.paydayBackup&&!basketReviewLocked()&&Number.isInteger(state.adults+state.children)&&state.adults+state.children>0&&ffFreezerValidDinners().length<state.plan.length;}
  function ffFreezerMakeDinner(day,batchId){
    if(!ffFreezerPlanAvailable()||!Number.isInteger(day)||day<0||day>=state.plan.length||ffCookOnceValidLinks().some(link=>link.from===day))return null;
-   const m=meal(day),people=state.adults+state.children;
-   const batch=ffNormalizeFreezer(state.freezerMeals).find(x=>x.id===batchId&&x.portions>=people);
-   if(!batch||!ffCookOnceSourceValid(m))return null;
+   const rows=ffFreezerValidDinners(),m=meal(day),people=state.adults+state.children;
+   if(rows.some(x=>x.day===day)||!ffCookOnceSourceValid(m)||rows.some(x=>x.batchId===batchId&&x.recipeId!==m.id))return null;
+   const batch=ffNormalizeFreezer(state.freezerMeals).find(x=>x.id===batchId&&x.portions-ffFreezerReserved(x.id,rows)>=people);
+   if(!batch)return null;
    return {day,batchId:batch.id,batchName:batch.name,recipeId:m.id,ingredients:JSON.stringify(effectiveIngredients(m.i)),people,factor:pf(),generation:state.planGeneration,eaten:false};
  }
  function ffFreezerDinnerCost(candidate){
-   if(!candidate||!ffFreezerDinnerValid(candidate))return null;
+   const existing=ffFreezerValidDinners(),proposed=[...existing,candidate];
+   if(!candidate||ffFreezerValidDinners(proposed).length!==proposed.length)return null;
    const shop=selectedRetailer(),need={},linked=ffCookOnceValidLinks();
-   for(let i=0;i<state.plan.length;i++)add(need,ffCookOnceDayNeed(i,pf(),linked,candidate));
+   for(let i=0;i<state.plan.length;i++)add(need,ffCookOnceDayNeed(i,pf(),linked,proposed));
    return {before:Math.round(hybridQuote(shop).total*100),after:Math.round(hybridQuote(shop,need,state.pantry).total*100),shop};
  }
  function ffRenderFreezerPlan(){
-   const day=document.getElementById('ffFreezerPlanDay'),batch=document.getElementById('ffFreezerPlanBatch'),out=document.getElementById('ffFreezerPlanOutput'),apply=document.getElementById('ffFreezerPlanApply'),undo=document.getElementById('ffFreezerPlanUndo'),eat=document.getElementById('ffFreezerPlanEat');
-   if(!day||!batch||!out||!apply||!undo||!eat||!state)return;
-   const link=ffFreezerDinnerValid(),available=ffFreezerPlanAvailable();
-   const oldDay=day.value,oldBatch=batch.value;
-   day.innerHTML='<option value="">Choose a planned dinner</option>'+state.plan.map((_,i)=>ffCookOnceSourceValid(meal(i))&&!ffCookOnceValidLinks().some(x=>x.from===i)?'<option value="'+i+'">Day '+(i+1)+' · '+esc(meal(i).n)+'</option>':'').join('');
+   const day=document.getElementById('ffFreezerPlanDay'),batch=document.getElementById('ffFreezerPlanBatch'),out=document.getElementById('ffFreezerPlanOutput'),apply=document.getElementById('ffFreezerPlanApply'),undo=document.getElementById('ffFreezerPlanUndo'),eat=document.getElementById('ffFreezerPlanEat'),manage=document.getElementById('ffFreezerManageDay'),summary=document.getElementById('ffFreezerReservationList');
+   if(!day||!batch||!out||!apply||!undo||!eat||!manage||!summary||!state)return;
+   const rows=ffFreezerValidDinners(),available=ffFreezerPlanAvailable();
+   const oldDay=day.value,oldBatch=batch.value,oldManage=manage.value;
+   day.innerHTML='<option value="">Choose a planned dinner</option>'+state.plan.map((_,i)=>ffCookOnceSourceValid(meal(i))&&!rows.some(x=>x.day===i)&&!ffCookOnceValidLinks().some(x=>x.from===i)?'<option value="'+i+'">Day '+(i+1)+' · '+esc(meal(i).n)+'</option>':'').join('');
    day.value=Array.from(day.options||[]).some(o=>o.value===oldDay)?oldDay:'';
-   batch.innerHTML='<option value="">Choose a frozen batch</option>'+ffNormalizeFreezer(state.freezerMeals).filter(x=>x.portions>=state.adults+state.children).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+x.portions+' portions</option>').join('');
+   batch.innerHTML='<option value="">Choose a frozen batch</option>'+ffNormalizeFreezer(state.freezerMeals).filter(x=>x.portions-ffFreezerReserved(x.id,rows)>=state.adults+state.children).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+(x.portions-ffFreezerReserved(x.id,rows))+' unreserved portions</option>').join('');
    batch.value=Array.from(batch.options||[]).some(o=>o.value===oldBatch)?oldBatch:'';
-   day.disabled=batch.disabled=!available;
-   undo.hidden=!link||link.eaten===true;undo.disabled=basketReviewLocked();
-   eat.hidden=!link||link.eaten===true;eat.disabled=!active;
-   apply.hidden=!!link;apply.disabled=true;
-   if(link){out.textContent='Day '+(link.day+1)+': '+link.batchName+' · '+link.people+' portions '+(link.eaten?'recorded as eaten.':'reserved, not yet deducted from freezer stock.')+' Original dinner ingredients are excluded from your basket. Follow safe defrosting and reheating guidance.';return;}
-   if(!available){out.textContent='Finish active shopping, restore the regular plan, or release the existing freezer dinner before allocating another.';return;}
+   manage.innerHTML='<option value="">Choose a reservation</option>'+rows.filter(x=>!x.eaten).map(x=>'<option value="'+x.day+'">Day '+(x.day+1)+' · '+esc(x.batchName)+'</option>').join('');
+   manage.value=Array.from(manage.options||[]).some(o=>o.value===oldManage)?oldManage:'';
+   manage.disabled=!active||!rows.some(x=>!x.eaten);
+   const selected=manage.value!==''?rows.find(x=>x.day===Number(manage.value)&&!x.eaten):null;
+   summary.innerHTML=rows.length?'<p><b>'+rows.length+' freezer dinner'+(rows.length===1?'':'s')+'</b></p><ul>'+rows.map(x=>'<li>Day '+(x.day+1)+' · '+esc(x.batchName)+' · '+x.people+' portions '+(x.eaten?'eaten':'reserved')+'</li>').join('')+'</ul><p class="small">Original dinner ingredients are excluded from the basket. Reserved portions stay in freezer stock until marked eaten.</p>':'<p class="small">No freezer dinners reserved.</p>';
+   day.disabled=batch.disabled=!available;undo.hidden=eat.hidden=!selected;undo.disabled=basketReviewLocked();eat.disabled=!active;apply.hidden=false;apply.disabled=true;
+   if(!available){out.textContent='Finish active shopping or restore a regular plan before adding more freezer dinners.';return;}
    const candidate=day.value!==''&&batch.value?ffFreezerMakeDinner(Number(day.value),batch.value):null,cost=candidate?ffFreezerDinnerCost(candidate):null;
-   if(!cost){out.textContent='Choose a reviewed planned dinner and a batch with enough individual portions for everyone. Dinners already supplying tomorrow’s lunch are excluded. Only use an exact recipe match.';return;}
-   apply.disabled=false;
-   const m=meal(candidate.day);
+   if(!cost){out.textContent='Choose a reviewed dinner and enough unreserved portions from an exact matching batch. A batch cannot be used for different recipes.';return;}
+   apply.disabled=false;const m=meal(candidate.day);
    out.textContent='Confirm the frozen batch contains the complete dinner with the same ingredients and no substitutions: '+Object.keys(effectiveIngredients(m.i)).map(k=>P[k].n).join(', ')+'. '+money((cost.before-cost.after)/100)+' estimated reduction in the '+cost.shop+' ingredient basket; no checkout saving is guaranteed.';
  }
  function ffFreezerPlanApply(){
    const day=document.getElementById('ffFreezerPlanDay'),batch=document.getElementById('ffFreezerPlanBatch');if(!day||!batch||day.value===''||!batch.value)return;
-   const candidate=ffFreezerMakeDinner(Number(day.value),batch.value),cost=ffFreezerDinnerCost(candidate);
-   if(!candidate||!cost)return;
-   if(!window.confirm('Confirm this batch contains the entire selected dinner, with the exact recipe ingredients, enough portions, safe storage and suitable product labels for your household. Do not use it if storage or ingredients are uncertain. Reserve '+candidate.people+' portions?'))return;
-   state.freezerDinner=candidate;budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Freezer dinner reserved and basket updated.');
+   const candidate=ffFreezerMakeDinner(Number(day.value),batch.value),cost=ffFreezerDinnerCost(candidate);if(!candidate||!cost)return;
+   if(!window.confirm('Confirm this batch contains the entire selected dinner, with exact recipe ingredients, enough portions, safe storage and suitable product labels. Do not use it if storage or ingredients are uncertain. Reserve '+candidate.people+' portions?'))return;
+   ffFreezerSaveDinners([...ffFreezerValidDinners(),candidate]);budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Freezer dinner reserved and basket updated.');
  }
+ function ffFreezerSelectedReservation(){const select=document.getElementById('ffFreezerManageDay');return select&&select.value!==''?ffFreezerValidDinners().find(x=>x.day===Number(select.value)&&!x.eaten):null;}
  function ffFreezerPlanUndo(){
-   if(!active||basketReviewLocked()||!ffFreezerDinnerValid()||state.freezerDinner.eaten)return;
-   state.freezerDinner=null;budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Reservation released. Original dinner ingredients restored.');
+   const link=ffFreezerSelectedReservation();if(!active||basketReviewLocked()||!link)return;
+   ffFreezerSaveDinners(ffFreezerValidDinners().filter(x=>x.day!==link.day));budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Reservation released. Original dinner ingredients restored.');
  }
  function ffFreezerPlanEat(){
-   const link=ffFreezerDinnerValid();if(!active||!link||link.eaten||!window.confirm('Record these '+link.people+' portions as eaten? This deducts them from freezer stock.'))return;
-   const next=ffFreezerConsume(state.freezerMeals,link.batchId,link.people);if(!next)return;
-   state.freezerMeals=next;state.freezerDinner={...link,eaten:true};save();render();showToast('Freezer stock updated.');
+   const link=ffFreezerSelectedReservation();if(!active||!link||!window.confirm('Record these '+link.people+' portions as eaten? This deducts them from freezer stock.'))return;
+   const rows=ffFreezerValidDinners(),next=ffFreezerConsume(state.freezerMeals,link.batchId,link.people);if(!next)return;
+   state.freezerMeals=next;ffFreezerSaveDinners(rows.map(x=>x.day===link.day?{...x,eaten:true}:x));save();render();showToast('Freezer stock updated.');
  }
- {for(const [id,fn,event] of [['ffFreezerPlanDay',ffRenderFreezerPlan,'change'],['ffFreezerPlanBatch',ffRenderFreezerPlan,'change'],['ffFreezerPlanApply',ffFreezerPlanApply,'click'],['ffFreezerPlanUndo',ffFreezerPlanUndo,'click'],['ffFreezerPlanEat',ffFreezerPlanEat,'click']]){const el=document.getElementById(id);if(el)el.addEventListener(event,fn);}}
+ {for(const [id,fn,event] of [['ffFreezerPlanDay',ffRenderFreezerPlan,'change'],['ffFreezerPlanBatch',ffRenderFreezerPlan,'change'],['ffFreezerManageDay',ffRenderFreezerPlan,'change'],['ffFreezerPlanApply',ffFreezerPlanApply,'click'],['ffFreezerPlanUndo',ffFreezerPlanUndo,'click'],['ffFreezerPlanEat',ffFreezerPlanEat,'click']]){const el=document.getElementById(id);if(el)el.addEventListener(event,fn);}}
 
  function ffRenderFreezer(){
    const out=document.getElementById('ffFreezerList'),summary=document.getElementById('ffFreezerSummary'),form=document.getElementById('ffFreezerForm');if(!out||!summary||!form)return;
@@ -1777,7 +1800,7 @@ function quickPantry(id){
    frozen.max=today;if(!frozen.value)frozen.value=today;review.min=frozen.value;
    form.querySelectorAll('input,button').forEach(el=>el.disabled=!active);
    summary.textContent=rows.reduce((n,r)=>n+r.portions,0)+' individual portions in '+rows.length+' saved batch'+(rows.length===1?'':'es')+'. '+rows.filter(r=>r.review&&r.review<=today).length+' batch(es) due for a stock review.';
-   out.innerHTML=rows.map(r=>'<div class="ff-review-row"><div><b>'+esc(r.name)+'</b><div class="small">'+r.portions+' portion'+(r.portions===1?'':'s')+' · Frozen '+esc(r.frozen)+(r.review?' · '+(r.review<=today?'Review due ':'Review on ')+esc(r.review):'')+'</div></div><div><button class="soft" type="button" data-ff-freezer-use="'+esc(r.id)+'" '+(!active?'disabled':'')+'>Remove 1 portion</button> <button class="soft" type="button" data-ff-freezer-remove="'+esc(r.id)+'" '+(!active?'disabled':'')+'>Remove batch</button></div></div>').join('')||'<p class="small">No cooked portions logged yet.</p>';
+   out.innerHTML=rows.map(r=>'<div class="ff-review-row"><div><b>'+esc(r.name)+'</b><div class="small">'+r.portions+' portion'+(r.portions===1?'':'s')+' · '+ffFreezerReserved(r.id)+' reserved · Frozen '+esc(r.frozen)+(r.review?' · '+(r.review<=today?'Review due ':'Review on ')+esc(r.review):'')+'</div></div><div><button class="soft" type="button" data-ff-freezer-use="'+esc(r.id)+'" '+(!active?'disabled':'')+'>Remove 1 portion</button> <button class="soft" type="button" data-ff-freezer-remove="'+esc(r.id)+'" '+(!active?'disabled':'')+'>Remove batch</button></div></div>').join('')||'<p class="small">No cooked portions logged yet.</p>';
  }
  {const form=document.getElementById('ffFreezerForm'),list=document.getElementById('ffFreezerList');if(form&&list){
    form.addEventListener('submit',event=>{
@@ -1791,7 +1814,7 @@ function quickPantry(id){
    form.addEventListener('change',()=>{const f=document.getElementById('ffFreezerFrozen'),r=document.getElementById('ffFreezerReview');r.min=f.value;});
    list.addEventListener('click',event=>{
      if(!active)return;const use=event.target.closest?.('[data-ff-freezer-use]'),remove=event.target.closest?.('[data-ff-freezer-remove]');
-     const reserved=ffFreezerDinnerValid();if(reserved&&!reserved.eaten&&(use?.dataset.ffFreezerUse===reserved.batchId||remove?.dataset.ffFreezerRemove===reserved.batchId)){showToast('Release the dinner reservation or mark it eaten before editing that batch.');return;}
+     const reserved=ffFreezerValidDinners().filter(x=>!x.eaten);if(reserved.some(x=>use?.dataset.ffFreezerUse===x.batchId||remove?.dataset.ffFreezerRemove===x.batchId)){showToast('Release the dinner reservation or mark it eaten before editing that batch.');return;}
      if(use){const next=ffFreezerConsume(state.freezerMeals,use.dataset.ffFreezerUse,1);if(!next)return;state.freezerMeals=next;}
      else if(remove){if(!window.confirm('Remove this batch from your freezer log?'))return;state.freezerMeals=ffNormalizeFreezer(state.freezerMeals).filter(x=>x.id!==remove.dataset.ffFreezerRemove);}
      else return;save();ffRenderFreezer();ffRenderFreezerPlan();
@@ -2551,7 +2574,7 @@ function showRecipe(m,planDay=null){
   document.getElementById('recipeCost').textContent=money(cost(m)/(state.adults+state.children))+' per person';document.getElementById('recipeMatch').textContent=householdFit(m).icon+' '+householdFit(m).label;
   const explanation=document.getElementById('recipeFitDetails');
   if(explanation)explanation.innerHTML=householdFitExplanation(m,true);
-  const frozenDinner=planDay!==null&&ffFreezerDinnerValid()?.day===planDay;
+  const frozenDinner=planDay!==null&&ffFreezerValidDinners().some(x=>x.day===planDay);
   const doubleBatch=planDay!==null&&ffCookOnceValidLinks().some(x=>x.from===planDay);
   if(doubleBatch)document.getElementById('recipePeople').textContent=(state.adults+state.children)+' people × 2 meals';
   const prep=document.getElementById('recipePrep'),prepHtml=prepDetail(m)+offerBadge(m)+(frozenDinner?'<p><b>From your freezer.</b> This dinner is allocated from saved portions. The original ingredients and method below are reference only; do not buy or cook them again. Defrost safely and reheat only once until steaming hot throughout. If already eaten, no further preparation is needed.</p>':'')+(doubleBatch?'<p><b>Cook two household batches.</b> Ingredient quantities below include both. Follow the original method in two batches if necessary; serve one and refrigerate the other within two hours for tomorrow’s lunch.</p>':'');prep.innerHTML=prepHtml;prep.classList.toggle('show',!!prepHtml);
