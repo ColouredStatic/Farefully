@@ -348,3 +348,9 @@ run("state.cookOnceLink=savedCombinedLink;state.freezerMeals[0].portions=4;calc(
 assert.equal(run("ffFreezerDinnerValid()===null&&ffCookOnceValidLinks().length===1"),true);
 run("state.freezerDinner=null;state.cookOnceLink=null;calc()");assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),combinedOriginal);
 console.log('Combined freezer and leftover accounting, conflicts, stock and undo passed');
+
+// Catalogue growth: all additions resolve to valid product quantities and explicit methods.
+assert.ok(run("D.length")>=261);
+assert.equal(run("new Set(D.map(m=>m.id)).size"),run("D.length"));
+assert.equal(run("D.filter(m=>m.id.startsWith('ff')).every(m=>Array.isArray(m.steps)&&m.steps.length>=4&&Object.entries(m.i).every(([id,q])=>P[id]&&Number.isFinite(q)&&q>0&&(!['each','slice'].includes(P[id].u)||q<=20)))"),true);
+console.log('Expanded recipe catalogue identifiers, methods and quantity checks passed');
