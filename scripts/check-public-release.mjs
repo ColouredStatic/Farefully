@@ -7,13 +7,18 @@ async function read(url,kind){
  return response.text();
 }
 const html=await read(base,'text/html');
-const asset=html.match(/src=["'](?:\.\/)?(?:\/app\/)?app\.js\?v=(\d+)["']/);
+const asset=html.match(/src=["'](?:\.\/)?(?:\/app\/)?app\.js\?v=(\d+(?:-[a-zA-Z0-9-]+)?)["']/);
 if(!asset)throw Error('Versioned app JavaScript not found on public planner');
-const version=Number(asset[1]);
-console.log('Public planner JavaScript version: '+version);
+const assetVersion=asset[1];
+const version=Number(assetVersion.split('-')[0]);
+console.log('Public planner JavaScript version: '+assetVersion);
 if(version<1205||!html.includes('id="ffPersonalPriceForm"'))throw Error('Household price release not present in public HTML');
-const js=await read(new URL('app.js?v='+version,base),'application/javascript');
+const js=await read(new URL('app.js?v='+encodeURIComponent(assetVersion),base),'application/javascript');
 if(!js.includes('function personalPackPrice')||!js.includes('function bootstrapFarefully'))throw Error('Public JavaScript does not contain expected planner functions');
+if(assetVersion.includes('budgetlock')||assetVersion.includes('integrated')){
+ if(!html.includes('id="ffPlanBPreview"')||!html.includes('id="ffRecordedSpend"')||!js.includes('function planBRemaining')||!js.includes('function paydayWithinBudget'))throw Error('Budget recovery release not present in public planner');
+}
+if(assetVersion.includes('integrated')&&(!html.includes('id="ffCookOncePreview"')||!js.includes('function ffFreezerValidDinners')))throw Error('Integrated leftover release not present in public planner');
 const rows=JSON.parse(await read(new URL('live-prices.json',base),'application/json'));
 if(!Array.isArray(rows)||rows.some(r=>r.verificationStatus!=='verified'||r.sourceType!=='retailer-product'||!r.evidenceRef||!r.observedAt))throw Error('Unreviewed price record in public feed');
 console.log('Public grocery snapshot records: '+rows.length);
