@@ -1137,7 +1137,7 @@ function renderBudgetRescue(){
 }
 let paydayPreview=null;
 function paydayKey(){return JSON.stringify([budgetRescueKey(),state.adults,state.children,state.days,state.customRecipes,state.paydayBackup,state.useWeeklyOffers,state.planGeneration])}
-function paydayCanChange(){return state.setupComplete&&state.tasteComplete&&state.dietComplete&&!Object.values(state.checked||{}).some(Boolean)}
+function paydayCanChange(){return state.setupComplete&&state.tasteComplete&&state.dietComplete&&!state.trolley&&!Object.values(state.checked||{}).some(Boolean)}
 function paydayBackup(){return state.paydayBackup||{days:state.days,budget:state.budget,extrasAllowance:state.extrasAllowance,priority:state.priority,plan:state.plan.slice()}}
 function createPaydayPreview(days,cash,reserve){
   if(!paydayCanChange()||!Number.isInteger(days)||days<1||days>7||!Number.isFinite(cash)||cash<0||cash>5000||!Number.isFinite(reserve)||reserve<0||reserve>cash)return null;
