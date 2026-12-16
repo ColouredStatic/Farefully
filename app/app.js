@@ -1152,6 +1152,24 @@ function createPaydayPreview(days,cash,reserve){
     return {key,days,cash:state.budget,reserve:state.extrasAllowance,plan:state.plan.slice(),names:state.plan.map((_,i)=>meal(i).n),combined:wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget).combined,missingSlots};
   }finally{state=original}
 }
+function planBRemaining(total,spent){
+  if(typeof total!=='string'||typeof spent!=='string'||!total.trim()||!spent.trim())return null;
+  const t=actualPennies(total),s=actualPennies(spent);
+  if(t===null||s===null||t>500000||s>500000)return null;
+  return Math.max(0,t-s)/100;
+}
+function previewPlanB(){
+  const total=document.getElementById('ffPlanBTotal'),spent=document.getElementById('ffPlanBSpent'),status=document.getElementById('ffPlanBStatus'),cash=document.getElementById('paydayCash');
+  if(!total||!spent||!status||!cash)return;
+  paydayPreview=null;renderPayday();
+  const remaining=planBRemaining(total.value,spent.value);
+  if(remaining===null){status.textContent='Enter the revised budget and amount paid, in pounds and pence.';return}
+  if(!paydayCanChange()){status.textContent='Finish or reset your current shop and complete household setup first.';return}
+  cash.value=remaining.toFixed(2);
+  status.textContent=money(remaining)+' remains for the selected days. '+(Number(spent.value)>Number(total.value)?'Your recorded spending already exceeds the revised budget. ':'')+'The preview uses only the pantry quantities you have confirmed and estimated new purchases.';
+  previewPayday();
+}
+{const button=document.getElementById('ffPlanBPreview');if(button)button.addEventListener('click',previewPlanB);}
 function previewPayday(){
   const day=document.getElementById('paydayDays'),cash=document.getElementById('paydayCash'),reserve=document.getElementById('paydayReserve');
   if(!paydayCanChange()||!cash.value.trim()){showToast('Finish setup, reset collected items and enter available cash.');return}
