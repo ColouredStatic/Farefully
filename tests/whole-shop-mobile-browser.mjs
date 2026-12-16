@@ -45,7 +45,13 @@ try{
   const regular=await page.evaluate(()=>JSON.stringify([state.plan,state.days,state.budget,state.extrasAllowance]));
   const payday=page.locator('#paydayPanel');
   await payday.locator('#paydayDays').selectOption('3');
-  await payday.locator('#paydayCash').fill('25');
+  await payday.locator('#paydayCash').fill('0');
+  await payday.locator('#paydayReserve').fill('0');
+  await payday.locator('#previewPayday').click();
+  await page.waitForFunction(()=>document.getElementById('paydayMessage').textContent.includes('above your cash target'));
+  assert.equal(await payday.locator('#applyPayday').isHidden(),true);
+  assert.equal(await page.evaluate(()=>JSON.stringify([state.plan,state.days,state.budget,state.extrasAllowance])),regular);
+  await payday.locator('#paydayCash').fill('500');
   await payday.locator('#paydayReserve').fill('5');
   await payday.locator('#previewPayday').click();
   await page.waitForFunction(()=>document.getElementById('paydayMessage').textContent.includes('estimated for 3 day'));
@@ -53,7 +59,7 @@ try{
   const pb=await payday.evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,scroll:el.scrollWidth,client:el.clientWidth,viewport:document.documentElement.clientWidth}));
   assert.ok(pb.left>=0&&pb.right<=pb.viewport+1&&pb.scroll<=pb.client+1,'Payday controls overflow at '+width);
   await payday.locator('#applyPayday').click();
-  assert.deepEqual(await page.evaluate(()=>[state.plan.length,state.days,state.budget,state.extrasAllowance,!!state.paydayBackup]),[3,3,25,5,true]);
+  assert.deepEqual(await page.evaluate(()=>[state.plan.length,state.days,state.budget,state.extrasAllowance,!!state.paydayBackup]),[3,3,500,5,true]);
   await page.evaluate(()=>go('basket'));
   await payday.locator('#restoreRegularPlan').click();
   assert.equal(await page.evaluate(()=>JSON.stringify([state.plan,state.days,state.budget,state.extrasAllowance])),regular);
