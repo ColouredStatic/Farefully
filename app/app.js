@@ -1140,7 +1140,7 @@ function paydayKey(){return JSON.stringify([budgetRescueKey(),state.adults,state
 function paydayCanChange(){return state.setupComplete&&state.tasteComplete&&state.dietComplete&&!Object.values(state.checked||{}).some(Boolean)}
 function paydayBackup(){return state.paydayBackup||{days:state.days,budget:state.budget,extrasAllowance:state.extrasAllowance,priority:state.priority,plan:state.plan.slice()}}
 function createPaydayPreview(days,cash,reserve){
-  if(!paydayCanChange()||!Number.isInteger(days)||days<1||days>6||!Number.isFinite(cash)||cash<0||cash>5000||!Number.isFinite(reserve)||reserve<0||reserve>cash)return null;
+  if(!paydayCanChange()||!Number.isInteger(days)||days<1||days>7||!Number.isFinite(cash)||cash<0||cash>5000||!Number.isFinite(reserve)||reserve<0||reserve>cash)return null;
   const original=state,key=paydayKey(),backup=paydayBackup();
   try{
     state=JSON.parse(JSON.stringify(original));
@@ -1148,7 +1148,7 @@ function createPaydayPreview(days,cash,reserve){
     build({persist:false});
     if(state.plan.length!==days)return null;
     const missingSlots=[];
-    for(const [name,arr] of [['breakfast',breakfast],['lunch',lunch],['snack',snacks]])if(!slotFor(arr,0))missingSlots.push(name);
+    for(const [name,arr] of [['breakfast',breakfast],['lunch',lunch],['snack',snacks]])if(Array.from({length:days},(_,i)=>i).some(i=>!slotFor(arr,i)))missingSlots.push(name);
     return {key,days,cash:state.budget,reserve:state.extrasAllowance,plan:state.plan.slice(),names:state.plan.map((_,i)=>meal(i).n),combined:wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget).combined,missingSlots};
   }finally{state=original}
 }
@@ -1158,14 +1158,16 @@ function previewPayday(){
   paydayPreview=createPaydayPreview(Number(day.value),Number(cash.value),Number(reserve.value));renderPayday();
   if(!paydayPreview)showToast('Enter valid cash and a reserve no larger than the budget. A suitable plan may not be available.');
 }
+function paydayWithinBudget(p){return !!p&&Number.isFinite(p.combined)&&Number.isFinite(p.cash)&&Math.round(p.combined*100)<=Math.round(p.cash*100)&&Array.isArray(p.missingSlots)&&p.missingSlots.length===0}
 function applyPaydayPreview(){
   if(!paydayPreview||paydayPreview.key!==paydayKey()||!paydayCanChange()){paydayPreview=null;renderPayday();showToast('Your household changed. Preview again.');return}
   const p=paydayPreview,original=state,backup=paydayBackup();
+  if(!paydayWithinBudget(p)){showToast('This preview is over budget or incomplete. Try fewer days, check your pantry or adjust the reserve.');return}
   if(p.plan.some(id=>{const m=allDinners().find(x=>x.id===id);return !m||hardBlocked(m)})){paydayPreview=null;renderPayday();showToast('Meal preferences changed. Preview again.');return}
   try{
     state=JSON.parse(JSON.stringify(original));
     state.paydayBackup=backup;state.days=p.days;state.budget=p.cash;state.extrasAllowance=p.reserve;state.priority='budget';state.plan=p.plan.slice();state.checked={};calc();
-    if(wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget).combined>p.combined+.005){state=original;paydayPreview=null;renderPayday();showToast('The estimate increased. Preview again.');return}
+    if(wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget).combined>Math.min(p.combined,p.cash)+.005){state=original;paydayPreview=null;renderPayday();showToast('The estimate increased. Preview again.');return}
   }catch(err){state=original;throw err}
   paydayPreview=null;save();render();go('plan');showToast('Payday plan applied. Your usual plan is saved.');
 }
@@ -1180,10 +1182,10 @@ function renderPayday(){
   if(!msg||!apply||!restore||!find||!list)return;
   if(paydayPreview&&paydayPreview.key!==paydayKey())paydayPreview=null;
   const p=paydayPreview;
-  find.disabled=!paydayCanChange();restore.hidden=!state.paydayBackup;restore.disabled=!paydayCanChange();apply.hidden=!p;
+  find.disabled=!paydayCanChange();restore.hidden=!state.paydayBackup;restore.disabled=!paydayCanChange();apply.hidden=!paydayWithinBudget(p);
   list.textContent=p?p.names.map((n,i)=>'Day '+(i+1)+': '+n).join(' · '):'';
   msg.textContent=p?money(p.combined)+' estimated for '+p.days+' day(s), including reserve. '+(p.combined>p.cash?money(p.combined-p.cash)+' above your cash target. This plan is not within budget.':money(p.cash-p.combined)+' left in your cash target (estimated).')+(p.missingSlots.length?' No suitable '+p.missingSlots.join(', ')+' suggestions; these are not included in the estimate.':' Includes planned breakfast, lunch, dinner and snacks.')+' Prices and availability may vary.':!paydayCanChange()?'Finish setup or reset collected items to change plans.':state.paydayBackup?'Payday Mode is active. Your usual plan is saved.':'Choose days and cash available. Preview before replacing your current plan.';
-  if(p)apply.textContent=p.combined>p.cash?'Use over-budget plan anyway':'Use this plan';
+  if(p){apply.textContent='Use this plan';if(!paydayWithinBudget(p))msg.textContent+=' A complete plan within your cash target could not be found. Try fewer days, update your pantry or adjust your reserve. Your usual plan is unchanged.';}
 }
 function rebuildPlan(){build();render();go('plan');showToast('Fresh plan built from your current preferences')}
 function calc(){
