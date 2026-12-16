@@ -1137,10 +1137,10 @@ function renderBudgetRescue(){
 }
 let paydayPreview=null;
 function paydayKey(){return JSON.stringify([budgetRescueKey(),state.adults,state.children,state.days,state.customRecipes,state.paydayBackup,state.useWeeklyOffers,state.planGeneration])}
-function paydayCanChange(){return state.setupComplete&&state.tasteComplete&&state.dietComplete&&!Object.values(state.checked||{}).some(Boolean)}
+function paydayCanChange(){return state.setupComplete&&state.tasteComplete&&state.dietComplete&&!state.trolley&&!Object.values(state.checked||{}).some(Boolean)}
 function paydayBackup(){return state.paydayBackup||{days:state.days,budget:state.budget,extrasAllowance:state.extrasAllowance,priority:state.priority,plan:state.plan.slice()}}
 function createPaydayPreview(days,cash,reserve){
-  if(!paydayCanChange()||!Number.isInteger(days)||days<1||days>6||!Number.isFinite(cash)||cash<0||cash>5000||!Number.isFinite(reserve)||reserve<0||reserve>cash)return null;
+  if(!paydayCanChange()||!Number.isInteger(days)||days<1||days>7||!Number.isFinite(cash)||cash<0||cash>5000||!Number.isFinite(reserve)||reserve<0||reserve>cash)return null;
   const original=state,key=paydayKey(),backup=paydayBackup();
   try{
     state=JSON.parse(JSON.stringify(original));
@@ -1148,24 +1148,44 @@ function createPaydayPreview(days,cash,reserve){
     build({persist:false});
     if(state.plan.length!==days)return null;
     const missingSlots=[];
-    for(const [name,arr] of [['breakfast',breakfast],['lunch',lunch],['snack',snacks]])if(!slotFor(arr,0))missingSlots.push(name);
+    for(const [name,arr] of [['breakfast',breakfast],['lunch',lunch],['snack',snacks]])if(Array.from({length:days},(_,i)=>i).some(i=>!slotFor(arr,i)))missingSlots.push(name);
     return {key,days,cash:state.budget,reserve:state.extrasAllowance,plan:state.plan.slice(),names:state.plan.map((_,i)=>meal(i).n),combined:wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget).combined,missingSlots};
   }finally{state=original}
 }
+function planBRemaining(total,spent){
+  if(typeof total!=='string'||typeof spent!=='string'||!total.trim()||!spent.trim())return null;
+  const t=actualPennies(total),s=actualPennies(spent);
+  if(t===null||s===null||t>500000||s>500000)return null;
+  return Math.max(0,t-s)/100;
+}
+function previewPlanB(){
+  const total=document.getElementById('ffPlanBTotal'),spent=document.getElementById('ffPlanBSpent'),status=document.getElementById('ffPlanBStatus'),cash=document.getElementById('paydayCash');
+  if(!total||!spent||!status||!cash)return;
+  paydayPreview=null;renderPayday();
+  const remaining=planBRemaining(total.value,spent.value);
+  if(remaining===null){status.textContent='Enter the revised budget and amount paid, in pounds and pence.';return}
+  if(!paydayCanChange()){status.textContent='Finish or reset your current shop and complete household setup first.';return}
+  cash.value=remaining.toFixed(2);
+  status.textContent=money(remaining)+' remains for the selected days. '+(Number(spent.value)>Number(total.value)?'Your recorded spending already exceeds the revised budget. ':'')+'The preview uses only the pantry quantities you have confirmed and estimated new purchases.';
+  previewPayday();
+}
+{const button=document.getElementById('ffPlanBPreview');if(button)button.addEventListener('click',previewPlanB);for(const id of ['ffPlanBTotal','ffPlanBSpent','paydayDays','paydayCash','paydayReserve']){const input=document.getElementById(id);if(input)input.addEventListener('input',()=>{paydayPreview=null;const status=document.getElementById('ffPlanBStatus');if(status)status.textContent='';renderPayday();});}}
 function previewPayday(){
   const day=document.getElementById('paydayDays'),cash=document.getElementById('paydayCash'),reserve=document.getElementById('paydayReserve');
   if(!paydayCanChange()||!cash.value.trim()){showToast('Finish setup, reset collected items and enter available cash.');return}
   paydayPreview=createPaydayPreview(Number(day.value),Number(cash.value),Number(reserve.value));renderPayday();
   if(!paydayPreview)showToast('Enter valid cash and a reserve no larger than the budget. A suitable plan may not be available.');
 }
+function paydayWithinBudget(p){return !!p&&Number.isFinite(p.combined)&&Number.isFinite(p.cash)&&Math.round(p.combined*100)<=Math.round(p.cash*100)&&Array.isArray(p.missingSlots)&&p.missingSlots.length===0}
 function applyPaydayPreview(){
   if(!paydayPreview||paydayPreview.key!==paydayKey()||!paydayCanChange()){paydayPreview=null;renderPayday();showToast('Your household changed. Preview again.');return}
   const p=paydayPreview,original=state,backup=paydayBackup();
+  if(!paydayWithinBudget(p)){showToast('This preview is over budget or incomplete. Try fewer days, check your pantry or adjust the reserve.');return}
   if(p.plan.some(id=>{const m=allDinners().find(x=>x.id===id);return !m||hardBlocked(m)})){paydayPreview=null;renderPayday();showToast('Meal preferences changed. Preview again.');return}
   try{
     state=JSON.parse(JSON.stringify(original));
     state.paydayBackup=backup;state.days=p.days;state.budget=p.cash;state.extrasAllowance=p.reserve;state.priority='budget';state.plan=p.plan.slice();state.checked={};calc();
-    if(wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget).combined>p.combined+.005){state=original;paydayPreview=null;renderPayday();showToast('The estimate increased. Preview again.');return}
+    if(wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget).combined>Math.min(p.combined,p.cash)+.005){state=original;paydayPreview=null;renderPayday();showToast('The estimate increased. Preview again.');return}
   }catch(err){state=original;throw err}
   paydayPreview=null;save();render();go('plan');showToast('Payday plan applied. Your usual plan is saved.');
 }
@@ -1180,10 +1200,10 @@ function renderPayday(){
   if(!msg||!apply||!restore||!find||!list)return;
   if(paydayPreview&&paydayPreview.key!==paydayKey())paydayPreview=null;
   const p=paydayPreview;
-  find.disabled=!paydayCanChange();restore.hidden=!state.paydayBackup;restore.disabled=!paydayCanChange();apply.hidden=!p;
+  find.disabled=!paydayCanChange();restore.hidden=!state.paydayBackup;restore.disabled=!paydayCanChange();apply.hidden=!paydayWithinBudget(p);
   list.textContent=p?p.names.map((n,i)=>'Day '+(i+1)+': '+n).join(' · '):'';
   msg.textContent=p?money(p.combined)+' estimated for '+p.days+' day(s), including reserve. '+(p.combined>p.cash?money(p.combined-p.cash)+' above your cash target. This plan is not within budget.':money(p.cash-p.combined)+' left in your cash target (estimated).')+(p.missingSlots.length?' No suitable '+p.missingSlots.join(', ')+' suggestions; these are not included in the estimate.':' Includes planned breakfast, lunch, dinner and snacks.')+' Prices and availability may vary.':!paydayCanChange()?'Finish setup or reset collected items to change plans.':state.paydayBackup?'Payday Mode is active. Your usual plan is saved.':'Choose days and cash available. Preview before replacing your current plan.';
-  if(p)apply.textContent=p.combined>p.cash?'Use over-budget plan anyway':'Use this plan';
+  if(p){apply.textContent='Use this plan';if(!paydayWithinBudget(p))msg.textContent+=' A complete plan within your cash target could not be found. Try fewer days, update your pantry or adjust your reserve. Your usual plan is unchanged.';}
 }
 function rebuildPlan(){build();render();go('plan');showToast('Fresh plan built from your current preferences')}
 function calc(){
@@ -1260,7 +1280,20 @@ function receiptComparison(row){
  if(!row||!validPennies(row.actual)||!validPennies(row.budget)||!validPennies(row.estimate))return null;
  return {actual:row.actual,budget:row.budget,estimate:row.estimate,budgetDifference:row.budget-row.actual,estimateDifference:row.estimate-row.actual};
 }
+function recordedSpendSummary(rows,now=Date.now()){
+ const current={count:0,total:0},previous={count:0,total:0},day=86400000;
+ if(!Number.isFinite(now))return {current,previous};
+ for(const x of normaliseReceipts(rows)){const t=Date.parse(x.date);if(!Number.isFinite(t)||t>now)continue;const age=now-t;const bucket=age<28*day?current:age<56*day?previous:null;if(bucket){bucket.count++;bucket.total+=x.actual;}}
+ return {current,previous};
+}
+function renderRecordedSpend(){
+ const out=document.getElementById('ffRecordedSpend');if(!out)return;
+ const {current,previous}=recordedSpendSummary(state.receiptHistory);
+ const show=x=>x.count?money(x.total/100)+' · '+x.count+' recorded shop(s)':'No recorded shops';
+ out.textContent='Last 28 days: '+show(current)+' | Previous 28 days: '+show(previous)+'. Only recorded shopping is included; missing receipts, household changes and different shop sizes affect comparisons.';
+}
 function renderReceiptComparison(){
+ renderRecordedSpend();
  const out=document.getElementById('ffReceiptComparison');if(!out)return;
  const x=receiptComparison((state.receiptHistory||[])[0]);
  if(!x){out.textContent='Record your final checkout total to compare it with your starting estimate and budget.';return;}
@@ -1810,7 +1843,7 @@ function discardActualTrolley(){
  state.trolley=null;save();renderActualTrolley();
 }
 function renderActualTrolley(){
- renderReceiptComparison();renderBasketReview();renderPackedLunchMode();renderBudgetRescue();personalPriceEditor();renderFavourites();
+ renderReceiptComparison();renderBasketReview();renderPackedLunchMode();renderBudgetRescue();renderPayday();personalPriceEditor();renderFavourites();
  const start=document.getElementById('startActualTrolley'),controls=document.getElementById('actualTrolleyControls'),msg=document.getElementById('actualTrolleySummary'),items=document.getElementById('actualItem'),lines=document.getElementById('actualTrolleyLines'),history=document.getElementById('actualReceiptHistory');
  if(!start||!controls||!msg||!items||!lines||!history)return;
  const t=state.trolley,total=trolleyTotal();

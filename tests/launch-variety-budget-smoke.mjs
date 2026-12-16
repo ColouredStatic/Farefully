@@ -177,7 +177,7 @@ if(run("!!budgetRescuePreview")){
 }
 run("state=def();state.setupComplete=state.tasteComplete=state.dietComplete=true;state.supermarket='Aldi';state.budget=100;state.taste.ingredients.polenta=-2;build()");
 const usual=run("JSON.stringify(state)");
-for(const days of [1,3,6]){
+for(const days of [1,3,6,7]){
  const p=JSON.parse(run("JSON.stringify(createPaydayPreview("+days+",25,5))"));
  assert.equal(p.plan.length,days);
  assert.equal(p.cash,25);assert.equal(p.reserve,5);
@@ -185,7 +185,20 @@ for(const days of [1,3,6]){
  assert.ok(p.plan.every(id=>run("!hardBlocked(allDinners().find(m=>m.id==="+JSON.stringify(id)+"))")));
 }
 assert.equal(run("createPaydayPreview(3,10,20)"),null);
-assert.equal(run("createPaydayPreview(7,25,0)"),null);
+assert.equal(run("createPaydayPreview(8,25,0)"),null);
+assert.equal(run("planBRemaining('75','32.50')"),42.5);
+assert.equal(run("planBRemaining('20','25')"),0);
+assert.equal(run("planBRemaining('','25')"),null);
+assert.equal(run("planBRemaining('25','-1')"),null);
+assert.equal(run("planBRemaining('25.001','1')"),null);
+assert.match(html,/id="ffPlanBPreview"/);
+assert.match(html,/id="ffRecordedSpend"/);
+assert.deepEqual(JSON.parse(run("JSON.stringify(recordedSpendSummary([{date:'2026-12-10',budget:8000,estimate:7500,actual:7000},{date:'2026-11-10',budget:8000,estimate:7500,actual:6000},{date:'2027-01-01',budget:8000,estimate:7500,actual:5000}],Date.parse('2026-12-16')))")), {current:{count:1,total:7000},previous:{count:1,total:6000}});
+assert.equal(run("paydayWithinBudget({combined:25,cash:25,missingSlots:[]})"),true);
+assert.equal(run("paydayWithinBudget({combined:25.01,cash:25,missingSlots:[]})"),false);
+assert.equal(run("paydayWithinBudget({combined:20,cash:25,missingSlots:['lunch']})"),false);
+run("paydayPreview=createPaydayPreview(3,0,0);applyPaydayPreview()");
+assert.equal(run("JSON.stringify(state)"),usual,"Over-budget preview must never replace the saved plan");
 run("state.checked={rice:true}");
 assert.equal(run("createPaydayPreview(3,25,0)"),null);
 run("state.checked={};state.paydayBackup={days:7,budget:100,extrasAllowance:0,priority:'balance',plan:state.plan.slice()};state.days=3;normalizeState()");

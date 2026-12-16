@@ -18,7 +18,7 @@ for(const name of pages){
 assert.match(website,/🌿 Early access/);
 assert.match(website,/>EARLY ACCESS</);
 assert.match(app,/<div class="betabadge">EARLY ACCESS<\/div>/);
-assert.match(website,/Plus offers fourteen-day plans/);
+assert.match(website,/Plus enables new fourteen-day plans/);
 assert.match(website,/Existing saved fourteen-day plans remain accessible/);
 assert.match(feedback,/Share Early Access Feedback/);
 assert.match(feedback,/account saves household data in UK-hosted Supabase/);
