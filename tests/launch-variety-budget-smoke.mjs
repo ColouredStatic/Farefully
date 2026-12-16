@@ -186,6 +186,14 @@ for(const days of [1,3,6,7]){
 }
 assert.equal(run("createPaydayPreview(3,10,20)"),null);
 assert.equal(run("createPaydayPreview(8,25,0)"),null);
+assert.equal(run("planBRemaining('75','32.50')"),42.5);
+assert.equal(run("planBRemaining('20','25')"),0);
+assert.equal(run("planBRemaining('','25')"),null);
+assert.equal(run("planBRemaining('25','-1')"),null);
+assert.equal(run("planBRemaining('25.001','1')"),null);
+assert.match(html,/id="ffPlanBPreview"/);
+assert.match(html,/id="ffRecordedSpend"/);
+assert.deepEqual(JSON.parse(run("JSON.stringify(recordedSpendSummary([{date:'2026-12-10',budget:8000,estimate:7500,actual:7000},{date:'2026-11-10',budget:8000,estimate:7500,actual:6000},{date:'2027-01-01',budget:8000,estimate:7500,actual:5000}],Date.parse('2026-12-16')))")), {current:{count:1,total:7000},previous:{count:1,total:6000}});
 assert.equal(run("paydayWithinBudget({combined:25,cash:25,missingSlots:[]})"),true);
 assert.equal(run("paydayWithinBudget({combined:25.01,cash:25,missingSlots:[]})"),false);
 assert.equal(run("paydayWithinBudget({combined:20,cash:25,missingSlots:['lunch']})"),false);
