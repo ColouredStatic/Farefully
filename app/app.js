@@ -1169,7 +1169,7 @@ function previewPlanB(){
   status.textContent=money(remaining)+' remains for the selected days. '+(Number(spent.value)>Number(total.value)?'Your recorded spending already exceeds the revised budget. ':'')+'The preview uses only the pantry quantities you have confirmed and estimated new purchases.';
   previewPayday();
 }
-{const button=document.getElementById('ffPlanBPreview');if(button)button.addEventListener('click',previewPlanB);}
+{const button=document.getElementById('ffPlanBPreview');if(button)button.addEventListener('click',previewPlanB);for(const id of ['ffPlanBTotal','ffPlanBSpent','paydayDays','paydayCash','paydayReserve']){const input=document.getElementById(id);if(input)input.addEventListener('input',()=>{paydayPreview=null;const status=document.getElementById('ffPlanBStatus');if(status)status.textContent='';renderPayday();});}}
 function previewPayday(){
   const day=document.getElementById('paydayDays'),cash=document.getElementById('paydayCash'),reserve=document.getElementById('paydayReserve');
   if(!paydayCanChange()||!cash.value.trim()){showToast('Finish setup, reset collected items and enter available cash.');return}
@@ -1280,7 +1280,20 @@ function receiptComparison(row){
  if(!row||!validPennies(row.actual)||!validPennies(row.budget)||!validPennies(row.estimate))return null;
  return {actual:row.actual,budget:row.budget,estimate:row.estimate,budgetDifference:row.budget-row.actual,estimateDifference:row.estimate-row.actual};
 }
+function recordedSpendSummary(rows,now=Date.now()){
+ const current={count:0,total:0},previous={count:0,total:0},day=86400000;
+ if(!Number.isFinite(now))return {current,previous};
+ for(const x of normaliseReceipts(rows)){const t=Date.parse(x.date);if(!Number.isFinite(t)||t>now)continue;const age=now-t;const bucket=age<28*day?current:age<56*day?previous:null;if(bucket){bucket.count++;bucket.total+=x.actual;}}
+ return {current,previous};
+}
+function renderRecordedSpend(){
+ const out=document.getElementById('ffRecordedSpend');if(!out)return;
+ const {current,previous}=recordedSpendSummary(state.receiptHistory);
+ const show=x=>x.count?money(x.total/100)+' · '+x.count+' recorded shop(s)':'No recorded shops';
+ out.textContent='Last 28 days: '+show(current)+' | Previous 28 days: '+show(previous)+'. Only recorded shopping is included; missing receipts, household changes and different shop sizes affect comparisons.';
+}
 function renderReceiptComparison(){
+ renderRecordedSpend();
  const out=document.getElementById('ffReceiptComparison');if(!out)return;
  const x=receiptComparison((state.receiptHistory||[])[0]);
  if(!x){out.textContent='Record your final checkout total to compare it with your starting estimate and budget.';return;}
@@ -1830,7 +1843,7 @@ function discardActualTrolley(){
  state.trolley=null;save();renderActualTrolley();
 }
 function renderActualTrolley(){
- renderReceiptComparison();renderBasketReview();renderPackedLunchMode();renderBudgetRescue();personalPriceEditor();renderFavourites();
+ renderReceiptComparison();renderBasketReview();renderPackedLunchMode();renderBudgetRescue();renderPayday();personalPriceEditor();renderFavourites();
  const start=document.getElementById('startActualTrolley'),controls=document.getElementById('actualTrolleyControls'),msg=document.getElementById('actualTrolleySummary'),items=document.getElementById('actualItem'),lines=document.getElementById('actualTrolleyLines'),history=document.getElementById('actualReceiptHistory');
  if(!start||!controls||!msg||!items||!lines||!history)return;
  const t=state.trolley,total=trolleyTotal();
