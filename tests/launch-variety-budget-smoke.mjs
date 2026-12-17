@@ -8,7 +8,7 @@ const raw=readFileSync(new URL('../app/app.js',import.meta.url),'utf8');
 const stripped=raw.replace(/\bbootstrapFarefully\(\);\s*$/,'');
 assert.notEqual(stripped,raw,'Test should run without network login');
 const el={style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},dataset:{},
- value:'',checked:false,innerHTML:'',textContent:'',addEventListener(){},setAttribute(){},querySelectorAll(){return []}};
+ value:'',checked:false,innerHTML:'',textContent:'',addEventListener(){},setAttribute(){},querySelector(){return null},querySelectorAll(){return []}};
 const store=new Map();
 const ctx=vm.createContext({
  document:{documentElement:el,body:el,getElementById:()=>el,querySelectorAll:()=>[],querySelector:()=>el,addEventListener(){}},
@@ -21,7 +21,7 @@ vm.runInContext(stripped,ctx);
 const run=code=>vm.runInContext(code,ctx,{timeout:20000});
 run("FAREFULLY_FEATURES={plus:true,may_generate_14_day:true,paid_plan_limits_live:true,available:true}");
 assert.match(html,/id="basketBudgetInsights"/,'Basket should explain how estimates are assembled');
-assert.match(html,/app\.js\?v=1207/,'Release must invalidate the cached planner JavaScript');
+assert.match(html,/app\.js\?v=1214-integrated1/,'Release must invalidate the cached planner JavaScript');
 assert.match(raw,/Model difference/,'Retailer model comparisons must not claim real savings');
 assert.match(raw,/x\.q\.matched>0/,'No recent-match badge without matched ingredient lines');
 assert.match(raw,/No current supermarket price matches/,'No real-time pricing claims from stale data');
@@ -257,3 +257,144 @@ assert.equal(fullAudit.items.length,250);
 assert.equal(new Set(fullAudit.items.map(x=>x.id)).size,250);
 assert.deepEqual(fullAudit.items.map(x=>x.id).sort(),JSON.parse(run('JSON.stringify(Object.keys(P))')).sort());
 for(const item of fullAudit.items){const model=JSON.parse(run('JSON.stringify(P['+JSON.stringify(item.id)+'])'));assert.equal(item.price,model.p);assert.equal(item.pack,model.pack);assert.equal(item.unit,model.u);assert.ok(model.p>0&&Number.isFinite(model.p));if(item.status==='historical-or-approximate-reference')assert.ok(item.price>=item.previousPrice,'Historical references must not reduce the budget');if(item.status==='unresolved-retained-estimate')assert.ok(!item.referenceUrl,'Unresolved entries must not pretend to have sources');}
+
+// Actual planner context: linked lunch must count source ingredients twice, not buy original lunch.
+run("state=def();state.supermarket='Aldi';state.plan=['lentilbolo','cottage'];state.planGeneration=5;state.packedLunchMode=false;calc()");
+const originalNeed=JSON.parse(run("JSON.stringify(state.need)"));
+const extraDinner=JSON.parse(run("JSON.stringify(effectiveIngredients(meal(0).i))"));
+const removedLunch=JSON.parse(run("JSON.stringify(effectiveIngredients(slotFor(lunch,1).i))"));
+const factor=run("pf()");
+run("state.cookOnceLink=ffCookOnceMakeLink({from:0,to:1});calc()");
+assert.equal(run("!!ffCookOnceValidLink()"),true);
+const linkedNeed=JSON.parse(run("JSON.stringify(state.need)"));
+for(const id of new Set([...Object.keys(originalNeed),...Object.keys(extraDinner),...Object.keys(removedLunch)]))assert.ok(Math.abs((linkedNeed[id]||0)-((originalNeed[id]||0)+factor*((extraDinner[id]||0)-(removedLunch[id]||0))))<1e-7,'Incorrect linked ingredient '+id);
+assert.equal(run("ffCookOnceLunch(1).id"),'lentilbolo');
+run("state.plan[0]='cottage';calc()");assert.equal(run("ffCookOnceValidLink()===null"),true);
+run("state.plan[0]='lentilbolo';calc()");assert.equal(run("!!ffCookOnceValidLink()"),true,'Hypothetical swap must not permanently remove a saved link');
+run("state.ratings.lentilbolo='never';calc()");assert.equal(run("ffCookOnceValidLink()===null"),true);
+run("delete state.ratings.lentilbolo;state.adults++;calc()");assert.equal(run("ffCookOnceValidLink()===null"),true);
+run("state.adults--;state.cookOnceLink=null;calc()");
+assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),originalNeed);
+console.log('Linked meal accounting, dietary and portion changes, hypothetical swaps, and undo passed');
+
+run("state=def();state.supermarket='Aldi';state.pantry={carrots:500};LIVE_ROWS=[]");
+const useFirstBefore=run("JSON.stringify(state.pantry)");
+assert.ok(run("cupboardMealOptions(10000,'carrots').length")>0);
+assert.ok(run("cupboardMealOptions(10000,'carrots').every(x=>Number(effectiveIngredients(allDinners().find(m=>m.id===x.id).i).carrots)>0)"));
+assert.equal(run("cupboardMealOptions(10000,'rice').length"),0);
+assert.equal(run("JSON.stringify(state.pantry)"),useFirstBefore);
+console.log('Use-first pantry ingredient filter passed');
+
+// Frozen cooked meals are separate from the pantry; invalid quantities never deplete stock.
+run("state=def();state.supermarket='Aldi';state.plan=['lentilbolo','cottage'];calc()");
+const freezerBasketBefore=run("JSON.stringify(state.need)");
+run("state.freezerMeals=ffNormalizeFreezer([{id:'a',name:'Soup',portions:4,frozen:'2026-12-01',review:'2026-12-10'}],'2026-12-12');calc()");
+assert.equal(run("JSON.stringify(state.need)"),freezerBasketBefore);
+assert.equal(run("ffFreezerConsume(state.freezerMeals,'a',1,'2026-12-12')[0].portions"),3);
+assert.equal(run("ffFreezerConsume(state.freezerMeals,'a',5,'2026-12-12')===null"),true);
+assert.equal(run("ffFreezerConsume(state.freezerMeals,'a',4,'2026-12-12').length"),0);
+assert.equal(run("state.freezerMeals[0].portions"),4);
+assert.equal(run("ffDateKey('2026-02-30')===null"),true);
+assert.equal(run("ffNormalizeFreezer([{id:'x',name:'Soup',portions:1,frozen:'2026-12-13'}],'2026-12-12').length"),0);
+const receiptFixture=[{date:'2026-12-12',actual:8000,budget:10000,estimate:8500},{date:'2026-11-13',actual:12000,budget:10000,estimate:11000},{date:'2026-11-12',actual:4000,budget:6000,estimate:5000},{date:'2026-12-13',actual:1,budget:100,estimate:100}];
+assert.deepEqual(JSON.parse(run("JSON.stringify(ffReceiptPeriod("+JSON.stringify(receiptFixture)+",30,'2026-12-12'))")),{actual:20000,budget:20000,estimate:19500,count:2,budgetDifference:0,estimateDifference:-500,mean:10000});
+assert.equal(run("ffReceiptPeriod("+JSON.stringify(receiptFixture)+",90,'2026-12-12').count"),3);
+console.log('Freezer ledger separation and spending-period checks passed');
+
+// Freezer allocation: same-dinner replacement, separate stock, and invalidation.
+run("state=def();active='freezer-test';state.supermarket='Aldi';state.plan=['lentilbolo','cottage'];state.planGeneration=7;state.freezerMeals=[{id:'a',name:'Lentils',portions:5,frozen:'2026-12-01'}];calc()");
+const freezerOriginal=JSON.parse(run("JSON.stringify(state.need)"));
+const freezerIngredients=JSON.parse(run("JSON.stringify(effectiveIngredients(meal(0).i))"));
+const freezerFactor=run("pf()");
+assert.equal(run("!!ffFreezerMakeDinner(0,'a')"),true);
+run("state.freezerDinner=ffFreezerMakeDinner(0,'a');calc()");
+assert.equal(run("!!ffFreezerDinnerValid()"),true);
+assert.equal(run("state.freezerMeals[0].portions"),5);
+assert.equal(run("ffFreezerMakeDinner(1,'a')===null"),true);
+const freezerLinked=JSON.parse(run("JSON.stringify(state.need)"));
+for(const id of Object.keys(freezerOriginal))assert.ok(Math.abs((freezerLinked[id]||0)-(freezerOriginal[id]-(freezerIngredients[id]||0)*freezerFactor))<1e-7,'Incorrect freezer quantity '+id);
+run("state.children++;calc()");assert.equal(run("ffFreezerDinnerValid()===null"),true);
+run("state.children--;state.ratings.lentilbolo='never';calc()");assert.equal(run("ffFreezerDinnerValid()===null"),true);
+run("delete state.ratings.lentilbolo;state.freezerMeals[0].portions=4;calc()");assert.equal(run("ffFreezerDinnerValid()===null"),true);
+run("state.freezerMeals[0].portions=5;state.freezerMeals=ffFreezerConsume(state.freezerMeals,'a',5);state.freezerDinner.eaten=true;calc()");
+assert.equal(run("!!ffFreezerDinnerValid()&&state.freezerMeals.length===0"),true);
+assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),freezerLinked);
+run("state.freezerDinner=null;calc()");assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),freezerOriginal);
+run("state=null;active=null;farefullyUpdatePaidControls()");
+console.log('Freezer dinner allocation, stock and startup checks passed');
+
+// Multiple leftover allocations share one basket; membership limits new proposals only.
+run("state=def();active='multi-test';state.supermarket='Aldi';state.plan=['lentilbolo','lentilpie','cottage'];state.planGeneration=8;calc()");
+const multiBase=JSON.parse(run("JSON.stringify(state.need)"));
+const multiDinners=JSON.parse(run("JSON.stringify([effectiveIngredients(meal(0).i),effectiveIngredients(meal(1).i)])"));
+const multiLunches=JSON.parse(run("JSON.stringify([effectiveIngredients(slotFor(lunch,1).i),effectiveIngredients(slotFor(lunch,2).i)])"));
+const multiFactor=run("pf()");
+run("state.cookOnceLink=[ffCookOnceMakeLink({from:0,to:1}),ffCookOnceMakeLink({from:1,to:2})];calc()");
+assert.equal(run("ffCookOnceValidLinks().length"),2);
+const multiNeed=JSON.parse(run("JSON.stringify(state.need)"));
+for(const id of new Set([...Object.keys(multiBase),...Object.keys(multiNeed)]))assert.ok(Math.abs((multiNeed[id]||0)-((multiBase[id]||0)+multiFactor*(multiDinners.reduce((s,m)=>s+(m[id]||0),0)-multiLunches.reduce((s,m)=>s+(m[id]||0),0))))<1e-7,'Incorrect multi-link quantity '+id);
+assert.equal(run("ffCookOnceValidLinks([...state.cookOnceLink,state.cookOnceLink[0]]).length"),2);
+run("FAREFULLY_FEATURES={available:true,plus:false};");assert.equal(run("ffCookOnceLimit()"),1);assert.equal(run("ffCookOnceValidLinks().length"),2);
+run("FAREFULLY_FEATURES={available:true,plus:true};");assert.equal(run("ffCookOnceLimit()"),2);
+run("state.ratings.lentilbolo='never';calc()");assert.equal(run("ffCookOnceValidLinks().length"),1);assert.equal(run("ffCookOnceLunch(2).id"),'lentilpie');
+run("delete state.ratings.lentilbolo;state.cookOnceLink=null;calc()");assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),multiBase);
+console.log('Multiple leftover allocations, membership and independent invalidation passed');
+
+// Coordinated freezer dinners and fresh-cooked leftovers may share a plan, not a source dinner.
+run("state=def();active='combined-test';state.supermarket='Aldi';state.plan=['lentilbolo','lentilpie','cottage'];state.planGeneration=9;state.freezerMeals=[{id:'a',name:'Pie',portions:5,frozen:'2026-12-01'}];calc()");
+const combinedOriginal=JSON.parse(run("JSON.stringify(state.need)"));
+const combinedSource=JSON.parse(run("JSON.stringify(effectiveIngredients(meal(0).i))"));
+const combinedFrozen=JSON.parse(run("JSON.stringify(effectiveIngredients(meal(1).i))"));
+const combinedLunch=JSON.parse(run("JSON.stringify(effectiveIngredients(slotFor(lunch,1).i))"));
+const combinedFactor=run("pf()");
+run("state.cookOnceLink=ffCookOnceMakeLink({from:0,to:1});calc()");
+assert.equal(run("ffFreezerMakeDinner(0,'a')===null"),true);
+run("state.freezerDinner=ffFreezerMakeDinner(1,'a');calc()");
+assert.equal(run("!!ffFreezerDinnerValid()&&ffCookOnceValidLinks().length===1"),true);
+const combinedNeed=JSON.parse(run("JSON.stringify(state.need)"));
+for(const id of new Set([...Object.keys(combinedOriginal),...Object.keys(combinedNeed)]))assert.ok(Math.abs((combinedNeed[id]||0)-((combinedOriginal[id]||0)+combinedFactor*((combinedSource[id]||0)-(combinedFrozen[id]||0)-(combinedLunch[id]||0))))<1e-7,'Incorrect combined quantity '+id);
+assert.equal(run("state.freezerMeals[0].portions"),5);
+assert.equal(run("ffCookOnceValidLinks([state.cookOnceLink,ffCookOnceMakeLink({from:1,to:2})]).length"),1);
+run("globalThis.savedCombinedLink=state.cookOnceLink;state.cookOnceLink=null;calc()");
+assert.equal(run("ffCookOnceAvailable()&&ffCookOnceDays()[1].dinner===null&&!!ffCookOnceDays()[1].lunch"),true);
+run("state.cookOnceLink=savedCombinedLink;state.freezerMeals[0].portions=4;calc()");
+assert.equal(run("ffFreezerDinnerValid()===null&&ffCookOnceValidLinks().length===1"),true);
+run("state.freezerDinner=null;state.cookOnceLink=null;calc()");assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),combinedOriginal);
+console.log('Combined freezer and leftover accounting, conflicts, stock and undo passed');
+
+// Catalogue growth: all additions resolve to valid product quantities and explicit methods.
+assert.ok(run("D.length")>=261);
+assert.equal(run("new Set(D.map(m=>m.id)).size"),run("D.length"));
+assert.equal(run("D.filter(m=>m.id.startsWith('ff')).every(m=>Array.isArray(m.steps)&&m.steps.length>=4&&Object.entries(m.i).every(([id,q])=>P[id]&&Number.isFinite(q)&&q>0&&(!['each','slice'].includes(P[id].u)||q<=20)))"),true);
+console.log('Expanded recipe catalogue identifiers, methods and quantity checks passed');
+
+// Multiple freezer reservations: stock is cumulative, consumed stock is not reserved twice.
+run("state=def();active='multi-freezer-test';state.supermarket='Aldi';state.plan=['lentilbolo','lentilpie','lentilpie','cottage','lentilpie'];state.planGeneration=10;state.freezerMeals=[{id:'a',name:'Pie',portions:10,frozen:'2026-12-01'},{id:'b',name:'Cottage',portions:5,frozen:'2026-12-01'}];calc()");
+const multiFrozenBase=JSON.parse(run("JSON.stringify(state.need)"));
+const multiFrozenMeals=JSON.parse(run("JSON.stringify([effectiveIngredients(meal(1).i),effectiveIngredients(meal(2).i),effectiveIngredients(meal(3).i)])"));
+const multiFrozenFactor=run("pf()");
+run("state.freezerDinner=ffFreezerMakeDinner(1,'a');calc()");
+assert.equal(run("ffFreezerReserved('a')"),5);
+assert.equal(run("ffFreezerMakeDinner(3,'a')===null"),true);
+run("ffFreezerSaveDinners([...ffFreezerValidDinners(),ffFreezerMakeDinner(2,'a')]);calc()");
+assert.equal(run("ffFreezerReserved('a')"),10);
+assert.equal(run("ffFreezerMakeDinner(4,'a')===null"),true);
+run("ffFreezerSaveDinners([...ffFreezerValidDinners(),ffFreezerMakeDinner(3,'b')]);calc()");
+assert.equal(run("ffFreezerValidDinners().length"),3);
+const multiFrozenNeed=JSON.parse(run("JSON.stringify(state.need)"));
+for(const id of Object.keys(multiFrozenBase))assert.ok(Math.abs((multiFrozenNeed[id]||0)-(multiFrozenBase[id]-multiFrozenMeals.reduce((s,m)=>s+(m[id]||0),0)*multiFrozenFactor))<1e-7,'Incorrect multi-freezer quantity '+id);
+assert.equal(run("state.freezerMeals.find(x=>x.id==='a').portions"),10);
+run("globalThis.frozenRows=ffFreezerValidDinners();state.freezerMeals=ffFreezerConsume(state.freezerMeals,'a',5);ffFreezerSaveDinners(frozenRows.map(x=>x.day===1?{...x,eaten:true}:x));calc()");
+assert.equal(run("ffFreezerReserved('a')"),5);
+assert.equal(run("ffFreezerValidDinners().length"),3);
+assert.deepEqual(JSON.parse(run("JSON.stringify(state.need)")),multiFrozenNeed);
+run("state.freezerMeals.find(x=>x.id==='a').portions=4;calc()");
+assert.equal(run("ffFreezerValidDinners().map(x=>x.day).join(',')"),'1,3');
+console.log('Multiple freezer reservations, cumulative stock and consumption passed');
+
+// Plan B cannot replace a plan with reserved leftovers or freezer dinners.
+run("state.cookOnceLink={from:0,to:1};state.freezerDinner=null");
+assert.equal(run("paydayCanChange()"),false);
+run("state.cookOnceLink=null;state.freezerDinner={day:0}");
+assert.equal(run("paydayCanChange()"),false);
+run("state.freezerDinner=null");
