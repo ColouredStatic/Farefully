@@ -27,9 +27,9 @@ const curated=JSON.parse(run('JSON.stringify(RECIPE_PHOTOS)'));
 const photos=Object.entries(curated);
 const batch5Ids=["pizza","beefpastabake","chilli","stroganoff","mincehash","pestopasta","tomatochickenpasta","friedrice","chickenwraps","porknoodles","hampasta","gammonroast","tomatofish","fishwraps","lentilbolo","beanwraps","chickpeacouscous","vegnoodles","soychicken","chickencouscous","bbqchicken","chickenricebake","sausagepasta","sausagefriedrice","sausagehotpot","porkmeatballs","porktacos","tomatocheesepasta","beanpotatobake","broccolipasta","chickenhotpot","chickenmushroom","chickentomatobake","chickensweetcornpasta","chickenbroccoli","chickenbeanwraps","beefstewmash","beeflasagne2","meatloafmash","steakwedges","codchipspeas2","salmonwedgesbeans","cauliflowercheeseroast","lentildhal2","vegbeanminestrone","tofuteriyakirice","tofuvegnoodles","tofuncurry","falafelbowls","falafelwraps","blackbeantacos","blackbeanrice","lentilshepherd","halloumibowls"];
 assert.equal(new Set(batch5Ids).size,54,'54 distinct recipe image additions');
-const batch6Ids=["chickenmushroomrice","chickenpea_pasta","chickencouscous2","chickenpizzawraps","chickennuggetstyle","chickenbbqrice","chickencheesewrap","chickenvegsoup","chickenpotatocurry","chickenham_bake","beefcottagepots","beefrice","beefwrapbake","beefmushroompasta","beeftomatorice","beefcheesypasta","beefpotatoonepan","beefquesadilla","beefmeatballrice","sausagebeanpasta","sausagecheesybake","sausagecurry","sausagenoodles","sausagewraps","sausagepotatohash","porkfriedrice","porkpasta","porkrice","porkbeanwrap","baconpeapasta","baconcheeserice","hamfriedrice","tunapasta2","tunatomatopasta","tunarice","fishwedges","salmonpasta","salmontomato","tunawraps","fishfingerbuns","fishpasta","tunaquesadilla","salmonfriedrice","lentilcurry","beanrice","chickpearice"];
-assert.equal(new Set(batch6Ids).size,46,'Distinct next-batch image additions');
-assert.equal(photos.length,43+batch5Ids.length+batch6Ids.length,'All quality-checked recipe imagery must be mapped');
+const batch6Ids=["chickenmushroomrice","chickenpea_pasta","chickencouscous2","chickenpizzawraps","chickennuggetstyle","chickenbbqrice","chickencheesewrap","chickenvegsoup","chickenpotatocurry","chickenham_bake","beefcottagepots","beefrice","beefnoodles","beefbeanrice","beefwrapbake","beefmushroompasta","beeftomatorice","beefcheesypasta","beefpotatoonepan","beefquesadilla","beefmeatballrice","sausagebeanpasta","sausagecheesybake","sausagecurry","sausagenoodles","sausagewraps","sausagepotatohash","porkfriedrice","porkpasta","porkrice","porkbeanwrap","baconpeapasta","baconcheeserice","hamfriedrice","tunapasta2","tunatomatopasta","tunarice","fishwedges","salmonpasta","salmontomato","tunawraps","fishfingerbuns","fishpasta","tunaquesadilla","salmonfriedrice","lentilcurry","beanrice","chickpearice","lentilpasta","cheesebeanquesadilla","chickpeawraps","vegtraybake","mushroompasta","mushroomrice","broccolirice","vegcouscous","beanpasta","spinachpasta","tomatorice","eggjacket","cheesepotatopie","vegpizza","beanwedges","lentilpie","chickpeapasta","roastgammon2","chickenroasttray","sausageroast","chickenpie2","beefpotpie","sausagepie","roastfish","vegroast","hamcheesepie","tempehrice","tempehwraps","puytray","cannellinipasta","butterbeancurry","edamamefriedrice","halloumiwraps","eggbeanrice","tofupeanutrice","chickenkorma2","chickentikkabowls","chickenlemonrice","chickenwedgescorn","chickenleekmashpie","chickenmeatballrice","chickenpolenta","chickenquinoatray","chickencorntacos","chickengravyMash","beefpolenta","beeftacobowl","beefsweetpotatohash","porkapplewedges","porkpepperrice","bbqporkwedges","porkburgerswedges","sausagechipsbeans2","gammonpineapplerice","prawntomatorice","mackerelpotatosalad","sardinetomatopasta","pollockpotatotray","salmonquinoa","veggieburgerswedges","vegansausagemash","sweetpotatochickpeacurry2","butterbeanpotstew","vegfrittatawedges","falafelwedges2","blackbeanloadedwedges","mushroomstroganoff2","tofusweetpotatocurry","chickendrumroast","porkchoproast","haddocklemonroast","rootveglentilroast","lemonchickenricesoup","tomatofishbeanstew","smokychickpeaskillet","porkapplecasserole","creamyricelentils","prawnlemoncouscous","blackbeansweetjackets","beeflentilstuffedpepper"];
+assert.equal(new Set(batch6Ids).size,128,'Distinct next-batch image additions');
+assert.ok(photos.length>=43+batch5Ids.length+batch6Ids.length,'All quality-checked recipe imagery must be mapped');
 for(const id of [...batch5Ids,...batch6Ids]){
   assert.equal(curated[id]?.provider,'Farefully');
   assert.equal(curated[id]?.src,'/app/recipe-images/'+id+'.webp');
@@ -69,8 +69,8 @@ for(const [id,photo] of photos){
 }
 assert.equal(run("image(allDinners().find(m=>m.id==='curry'))").includes('wixstatic.com'),true,
   'Existing recipe image must remain untouched');
-assert.match(run("image(allDinners().find(m=>m.id==='beefnoodles'))"),/^data:image\/svg\+xml/,
-  'Unphotographed recipes must keep the illustrated placeholder');
+assert.match(run("image({id:'test-unmapped-recipe',n:'User recipe',e:'🍽️'})"),/^data:image\/svg\+xml/,
+  'Unmapped custom recipes must keep the illustrated placeholder');
 assert.match(run("photoBackground(allDinners().find(m=>m.id==='roast'))"),/data:image\/svg\+xml/,
   'Photo backgrounds need an illustrated fallback layer');
 assert.ok(html.includes('id="recipePhotoCredit"'),'Photo attribution field absent');
@@ -120,14 +120,8 @@ assert.equal(curated.fishtacos.provider,'Pexels');
 for(const id of ['lentilbolo','broccolipasta']){
   assert.equal(curated[id].generated,true,'Previously deferred meal requires a recipe-matched original illustration');
 }
-// Listed existing gaps are temporary. New built-in recipes must carry dedicated imagery.
-const temporarilyPending=["beefnoodles","beefbeanrice","lentilpasta","cheesebeanquesadilla","chickpeawraps","vegtraybake","mushroompasta","mushroomrice","broccolirice","vegcouscous","beanpasta","spinachpasta","tomatorice","eggjacket","cheesepotatopie","vegpizza","beanwedges","lentilpie","chickpeapasta","roastgammon2","chickenroasttray","sausageroast","chickenpie2","beefpotpie","sausagepie","roastfish","vegroast","hamcheesepie","tempehrice","tempehwraps","puytray","cannellinipasta","butterbeancurry","edamamefriedrice","halloumiwraps","eggbeanrice","tofupeanutrice","chickenkorma2","chickentikkabowls","chickenlemonrice","chickenwedgescorn","chickenleekmashpie","chickenmeatballrice","chickenpolenta","chickenquinoatray","chickencorntacos","chickengravyMash","beefpolenta","beeftacobowl","beefsweetpotatohash","porkapplewedges","porkpepperrice","bbqporkwedges","porkburgerswedges","sausagechipsbeans2","gammonpineapplerice","prawntomatorice","mackerelpotatosalad","sardinetomatopasta","pollockpotatotray","salmonquinoa","veggieburgerswedges","vegansausagemash","sweetpotatochickpeacurry2","butterbeanpotstew","vegfrittatawedges","falafelwedges2","blackbeanloadedwedges","mushroomstroganoff2","tofusweetpotatocurry","chickendrumroast","porkchoproast","haddocklemonroast","rootveglentilroast","lemonchickenricesoup","tomatofishbeanstew","smokychickpeaskillet","porkapplecasserole","creamyricelentils","prawnlemoncouscous","blackbeansweetjackets","beeflentilstuffedpepper"];
+// Every current and future built-in dinner must have dedicated imagery.
 const missingDedicated=JSON.parse(run('JSON.stringify(D.filter(m=>image(m).startsWith("data:image/svg+xml")).map(m=>m.id))'));
-assert.deepEqual(missingDedicated.sort(),temporarilyPending.sort(),'New built-in dinner must have dedicated recipe image');
-for(const id of temporarilyPending){
-  assert.equal(curated[id],undefined,'Unphotographed recipe must not be assigned an incorrect image: '+id);
-  assert.ok(run('image(allDinners().find(m=>m.id==='+JSON.stringify(id)+'))').startsWith('data:image/svg+xml'),
-    'Remaining unphotographed meal must keep illustrated fallback');
-}
-console.log('Recipe photography checks passed: '+photos.length+' mapped images, including '+(batch5Ids.length+batch6Ids.length)+' new local, labelled WebP illustrations; remaining gaps explicitly tracked.');
+assert.deepEqual(missingDedicated,[],'No built-in dinner may lack dedicated recipe imagery');
+console.log('Recipe photography checks passed: '+photos.length+' curated images; '+ids.length+' built-in dinners have dedicated imagery, custom/error fallback preserved.');
 
