@@ -25,7 +25,15 @@ vm.runInContext(stripped,context,{timeout:15000});
 const run=code=>vm.runInContext(code,context,{timeout:15000});
 const curated=JSON.parse(run('JSON.stringify(RECIPE_PHOTOS)'));
 const photos=Object.entries(curated);
-assert.equal(photos.length,43,'Four quality-checked batches should total 43 mapped photos');
+const batch5Ids=["pizza","beefpastabake","chilli","stroganoff","mincehash","pestopasta","tomatochickenpasta","friedrice","chickenwraps","porknoodles","hampasta","gammonroast","tomatofish","fishwraps","lentilbolo","beanwraps","chickpeacouscous","vegnoodles","soychicken","chickencouscous","bbqchicken","chickenricebake","sausagepasta","sausagefriedrice","sausagehotpot","porkmeatballs","porktacos","tomatocheesepasta","beanpotatobake","broccolipasta","chickenhotpot","chickenmushroom","chickentomatobake","chickensweetcornpasta","chickenbroccoli","chickenbeanwraps","beefstewmash","beeflasagne2","meatloafmash","steakwedges","codchipspeas2","salmonwedgesbeans","cauliflowercheeseroast","lentildhal2","vegbeanminestrone","tofuteriyakirice","tofuvegnoodles","tofuncurry","falafelbowls","falafelwraps","blackbeantacos","blackbeanrice","lentilshepherd","halloumibowls"];
+assert.equal(new Set(batch5Ids).size,54,'54 distinct recipe image additions');
+assert.equal(photos.length,43+batch5Ids.length,'All quality-checked recipe imagery must be mapped');
+for(const id of batch5Ids){
+  assert.equal(curated[id]?.provider,'Farefully');
+  assert.equal(curated[id]?.src,'/app/recipe-images/'+id+'.webp');
+  assert.equal(curated[id]?.by,'Farefully');
+}
+assert.equal(new Set(photos.map(([,p])=>p.src)).size,photos.length,'Each curated meal needs a distinct image');
 const ids=JSON.parse(run('JSON.stringify(D.map(m=>m.id))'));
 assert.equal(new Set(ids).size,ids.length,'Dishes need distinct IDs');
 for(const [id,photo] of photos){
@@ -43,7 +51,13 @@ for(const [id,photo] of photos){
     assert.match(photo.licenseUrl,/^https:\/\/creativecommons\.org\//);
   }else if(provider==='Farefully'){
     assert.equal(photo.generated,true,'Farefully-hosted images must be labelled as generated');
-    assert.match(photo.src,/^https:\/\/static\.wixstatic\.com\/media\/[\w~-]+\.jpg$/);
+    if(photo.src.startsWith('/app/recipe-images/')){
+      assert.equal(photo.src,'/app/recipe-images/'+id+'.webp');
+      const asset=readFileSync(new URL('..'+photo.src,import.meta.url));
+      assert.equal(asset.subarray(0,4).toString(),'RIFF');
+      assert.equal(asset.subarray(8,12).toString(),'WEBP');
+      assert.ok(asset.length<100000,'Recipe illustration should stay below 100 KB: '+id);
+    }else assert.match(photo.src,/^https:\/\/static\.wixstatic\.com\/media\/[\w~-]+\.jpg$/);
     assert.equal(photo.source,photo.src,'Store the authoritative owned-media image URL');
     assert.match(photo.note,/AI-generated recipe illustration/);
   }else assert.fail('Unrecognised photo provider '+provider);
@@ -53,7 +67,7 @@ for(const [id,photo] of photos){
 }
 assert.equal(run("image(allDinners().find(m=>m.id==='curry'))").includes('wixstatic.com'),true,
   'Existing recipe image must remain untouched');
-assert.match(run("image(allDinners().find(m=>m.id==='sausagepasta'))"),/^data:image\/svg\+xml/,
+assert.match(run("image(allDinners().find(m=>m.id==='sausagecurry'))"),/^data:image\/svg\+xml/,
   'Unphotographed recipes must keep the illustrated placeholder');
 assert.match(run("photoBackground(allDinners().find(m=>m.id==='roast'))"),/data:image\/svg\+xml/,
   'Photo backgrounds need an illustrated fallback layer');
@@ -102,9 +116,12 @@ assert.equal(curated.gammonegg.license,'CC BY-SA 4.0');
 assert.equal(curated.enchiladas.provider,'Pexels');
 assert.equal(curated.fishtacos.provider,'Pexels');
 for(const id of ['lentilbolo','broccolipasta']){
-  assert.equal(curated[id],undefined,'Do not publish misleading substitute photos for '+id);
-  assert.ok(run('image(allDinners().find(m=>m.id==='+JSON.stringify(id)+'))').startsWith('data:image/svg+xml'),
-    'Deferred meal must keep illustrated fallback');
+  assert.equal(curated[id].generated,true,'Previously deferred meal requires a recipe-matched original illustration');
 }
-console.log('Recipe photography checks passed: 43 mapped photos, including eight new licensed images; two weak matches remain illustrated.');
+for(const id of ['sausagecurry','porkpasta']){
+  assert.equal(curated[id],undefined,'Unphotographed recipe must not be assigned an incorrect image: '+id);
+  assert.ok(run('image(allDinners().find(m=>m.id==='+JSON.stringify(id)+'))').startsWith('data:image/svg+xml'),
+    'Remaining unphotographed meal must keep illustrated fallback');
+}
+console.log('Recipe photography checks passed: '+photos.length+' mapped images, including '+batch5Ids.length+' new local, labelled WebP illustrations; fallback preserved.');
 
