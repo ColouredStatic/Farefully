@@ -37,6 +37,7 @@ on:
       - 'app/icons/**'
       - 'tests/household-fit-smoke.mjs'
       - 'tests/basket-quantity-variety-smoke.mjs'
+      - 'tests/family-dinner-smoke.mjs'
       - 'tests/recipe-photography-smoke.mjs'
       - '.github/workflows/planner-smoke.yml'
   pull_request:
@@ -74,6 +75,7 @@ on:
       - 'app/icons/**'
       - 'tests/household-fit-smoke.mjs'
       - 'tests/basket-quantity-variety-smoke.mjs'
+      - 'tests/family-dinner-smoke.mjs'
       - 'tests/recipe-photography-smoke.mjs'
       - '.github/workflows/planner-smoke.yml'
   workflow_dispatch:
@@ -127,6 +129,8 @@ jobs:
         run: node tests/household-fit-smoke.mjs
       - name: Test shopping quantities and meal variety
         run: node tests/basket-quantity-variety-smoke.mjs
+      - name: Test traditional family menu and recipe entries
+        run: node tests/family-dinner-smoke.mjs
       - name: Verify launch menu variety and price transparency
         run: node tests/launch-variety-budget-smoke.mjs
       - name: Test recipe photo assignment and fallback
