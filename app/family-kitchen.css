@@ -1,0 +1,133 @@
+/* Farefully — family kitchen refresh, December 2026.
+   Presentation only. Existing IDs, handlers, pricing, account and dietary rules are unchanged. */
+:root {
+  --ff-oat:#f7f5ef; --ff-paper:#fffdf9; --ff-forest:#153f32;
+  --ff-leaf:#176b55; --ff-sage:#e9f3ea; --ff-ink:#24382e;
+  --ff-line:#e0e3d8; --muted:#52665b;
+  --shadow:0 3px 13px rgba(21,63,50,.055);
+}
+body {background:var(--ff-oat);color:var(--ff-ink)}
+.app {width:100%;max-width:100%;background:var(--ff-oat);box-shadow:none}
+.app main {max-width:1280px;margin:0 auto;min-width:0}
+.top {padding:10px max(16px,env(safe-area-inset-right,0px)) 8px;background:#073b29;box-shadow:none}
+.top .brandrow {max-width:1350px;margin:auto}
+.top .brand .ff-brand-lockup {width:154px}
+.top .tag {font-size:10px;letter-spacing:.015em;text-transform:none}
+.top .betabadge {display:inline-block;font-size:9px;padding:3px 7px;margin-top:5px}
+.top .profilebtn {border:1px solid #a4b8ac;min-height:40px;border-radius:9px;font-size:12px}
+.memberstatus {max-width:1350px;margin:5px auto 0;min-height:0}
+.top #cloudSyncStatus {font-size:11px;color:#d5e9dd}
+.screen {padding:22px 18px 32px}
+h1,h2,h3 {letter-spacing:-.025em}
+h1,.planhead h1,#pantry>h1,#household>h1 {font-size:clamp(29px,4vw,42px)!important;line-height:1.12}
+.card,.meal,.use,.tom,.aisle {background:var(--ff-paper);border:1px solid var(--ff-line);border-radius:14px;box-shadow:var(--shadow)}
+.primary,.recipecta {background:var(--ff-leaf);border-radius:10px;min-height:46px;box-shadow:none}
+.primary:hover,.recipecta:hover {background:#153f32}
+.soft {border-radius:9px;min-height:42px;border:1px solid #cbded0;color:#174d3d;background:#eff5ee}
+.soft:hover {background:#e1eee3}
+.field input,.field select,.pantrysearch,.customtextarea {border-radius:9px;background:#fff}
+.section {margin:18px 0 10px}
+.section h2 {font-size:21px;line-height:1.2}
+.ff-home-overview {display:grid;gap:14px;min-width:0}
+.hello {background:#fffdf9;color:var(--ff-ink);border:1px solid var(--ff-line);box-shadow:var(--shadow);border-radius:14px;grid-template-columns:minmax(0,1fr) 108px;padding:17px;align-items:center;min-width:0}
+.hello h1 {font-size:clamp(25px,4vw,34px)!important;line-height:1.1}
+.hello .sub {color:#52665b;font-size:14px;line-height:1.45}
+.ff-budget-kicker {color:#176b55;font-size:11px;text-transform:none;letter-spacing:.03em}
+.ring {width:100px;height:100px;background:conic-gradient(#176b55 calc(var(--p)*1%),#e2e9dd 0)}
+.ring:after {background:#fffdf9;inset:9px}
+.ringin {color:#153f32;font-size:13px}
+.ringin b {font-size:23px;font-variant-numeric:tabular-nums}
+.ringnote {color:#52665b;font-size:11px;overflow-wrap:anywhere}
+.hero {margin:0;border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.heroimg {min-height:330px}
+.heroimg:after {background:linear-gradient(180deg,rgba(8,30,25,.01) 18%,rgba(8,30,25,.13) 42%,rgba(8,30,25,.88) 100%)}
+.heroov {padding:20px}
+.hero h2 {font-size:clamp(28px,4vw,39px);line-height:1.1;max-width:18ch}
+.kicker {font-size:11px;letter-spacing:.04em;text-transform:none;background:#fffdf9;color:#153f32;padding:7px 11px;border-radius:6px}
+.hero .meta {gap:8px 15px;font-size:13px}
+.hero .primary {background:#fffdf9;color:#153f32;align-self:flex-start;padding:11px 20px}
+.hero .primary:hover {background:#e9f3ea}
+.ff-quick-actions {margin:0;gap:8px}
+.ff-quick-actions button {background:#fffdf9;border-radius:10px;border-color:var(--ff-line);font-size:13px;min-height:80px;padding:10px}
+.ff-quick-actions button small {font-size:11px;color:#52665b}
+.ff-quick-actions button:hover {border-color:#8bb6a2}
+.ff-home-details {display:grid;gap:12px;min-width:0;margin-top:8px}
+.ff-home-panel {min-width:0}
+.ff-home-panel .section {margin:12px 0 9px}
+.ff-home-panel .forecast,.ff-home-panel .tom,.ff-home-panel .weeklysavings {margin:0}
+.usegrid {gap:8px}
+.use {padding:9px}
+.foodicon {height:54px;background:#f1f2e9}
+.tom {min-width:0}
+#home .ff-install-strip {margin:0 0 14px!important}
+.planhead {align-items:flex-start}
+.planhead .sub {font-size:14px}
+.dayrow {margin:14px 0 20px}
+.day {border-radius:9px;min-height:57px}
+#plans {display:grid;gap:12px;align-items:start}
+#plans .meal {margin:0;position:relative;min-width:0;scroll-margin-top:150px}
+#plans .meal h3 {font-size:20px;line-height:1.2}
+#plans .meal .desc,#plans .mealextras {font-size:13px}
+#plans .meal .thumb {border-radius:10px}
+#plans .meal .chev {min-height:36px;width:30px}
+.ff-plan-tools {display:grid;gap:12px;margin-top:18px}
+.ff-plan-tools>section,.ff-plan-tools>details {margin:0!important}
+#basket .totalbox {border-radius:14px;border-top:3px solid #176b55}
+#basket .baskethead h1 {font-size:clamp(29px,4vw,42px)}
+.nav {width:100%;max-width:none;border-radius:0;padding:5px 7px calc(5px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ff-line);background:#fffdf9;box-shadow:0 -3px 14px rgba(21,63,50,.06)}
+.nav button {min-height:56px;border-radius:8px;font-size:11px;color:#405a4d}
+.nav button.active {background:#e9f3ea;color:#153f32;font-weight:850}
+.nav button span {font-size:18px}
+.nav button:hover:not(.active) {background:#f1f3ed;color:#153f32}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {outline:3px solid #aa6a18;outline-offset:3px}
+.sheet {width:min(100%,720px);background:#f7f5ef}
+@media (min-width:700px) {
+  .screen {padding:28px 24px 36px}
+  .ff-home-overview {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"dinner budget" "dinner tools";align-items:stretch;gap:16px}
+  .ff-home-overview .hello {grid-area:budget}
+  .ff-home-overview .hero {grid-area:dinner;min-height:350px}
+  .ff-home-overview .heroimg {height:100%;min-height:350px}
+  .ff-home-overview .ff-quick-actions {grid-area:tools;grid-template-columns:1fr;align-content:start}
+  .ff-quick-actions button {display:grid;grid-template-columns:27px 1fr;align-items:center;column-gap:9px;min-height:52px;padding:8px 11px}
+  .ff-quick-actions button span {grid-row:1/span 2;margin:0;font-size:18px}
+  .ff-quick-actions button small {grid-column:2;margin:1px 0 0}
+  .ff-home-details {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  #recipe.screen {max-width:850px;margin:auto}
+  #recipe .recipehero {height:370px}
+}
+@media (min-width:1000px) {
+  .app {padding-bottom:36px}
+  .top {padding:12px 28px 9px}
+  .app main,.trustfooter {margin-left:212px;margin-right:0}
+  .app main {max-width:calc(100% - 212px)}
+  .screen {max-width:1120px;margin:auto;padding:32px 30px 40px}
+  .nav {position:fixed;top:128px;bottom:auto;left:20px;transform:none;width:172px;display:flex;flex-direction:column;gap:6px;padding:8px;background:transparent;border:0;box-shadow:none;z-index:8}
+  .nav button {display:flex;flex-direction:row;justify-content:flex-start;gap:12px;min-height:49px;padding:10px 12px;font-size:14px;text-align:left}
+  .nav button span {font-size:18px;min-width:25px;text-align:center}
+  .nav button.active {background:#153f32;color:#fff}
+  .ff-home-overview {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+  .ff-home-overview .hero,.ff-home-overview .heroimg {min-height:366px}
+  .ff-home-overview .hello {padding:24px}
+  .ff-home-panel .section h2 {font-size:22px}
+  #home .ff-install-strip {display:none!important}
+  .toast {bottom:24px}
+}
+@media (min-width:1280px) {
+  #plans {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #plans .meal {height:100%;grid-template-columns:116px minmax(0,1fr) 30px}
+  #plans .meal .thumb {width:116px;height:116px}
+}
+@media (max-width:390px) {
+  .screen {padding:16px 12px 26px}
+  .hello {grid-template-columns:minmax(0,1fr) 96px;padding:13px;gap:8px}
+  .ring {width:91px;height:91px}
+  .ringin b {font-size:20px}
+  .heroimg {min-height:300px}
+  .heroov {padding:16px}
+  .ff-quick-actions button {padding:8px 6px;font-size:12px}
+  .nav button {font-size:10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .screen.active {animation:none}
+  .primary,.soft,.nav button {transition:none}
+}
