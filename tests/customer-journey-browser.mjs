@@ -30,13 +30,13 @@ try{
  assert.equal(await page.locator('h1').innerText(),'Proper family dinners. Smarter food budgets.');
  const showcase=page.locator('.foodshowcase .foodcard img');
  assert.equal(await showcase.count(),4);
- for(const img of await showcase.all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());assert.ok(await img.evaluate(e=>e.naturalWidth>0));}
+ for(const img of await showcase.all()){await img.evaluate(e=>{e.loading='eager'});await img.scrollIntoViewIfNeeded();const src=await img.getAttribute('src');await page.waitForFunction(url=>Array.from(document.images).some(e=>e.getAttribute('src')===url&&e.complete&&e.naturalWidth>0),src,{timeout:10000});}
  if(width===390||width===1280){mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/family-kitchen-landing-'+width+'.png',fullPage:true});}
  await page.locator('#guides a[href="/family-meal-planner/"]').first().click();
  await page.getByRole('heading',{name:'A week of family meals without the daily guessing.'}).waitFor();
  assert.equal(await page.locator('.guide-table tbody tr').count(),7);
  const guideImages=page.locator('.guide-table .ff-guide-meal img');assert.equal(await guideImages.count(),7);
- for(const img of await guideImages.all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());assert.ok(await img.evaluate(e=>e.naturalWidth>0));}
+ for(const img of await guideImages.all()){await img.evaluate(e=>{e.loading='eager'});await img.scrollIntoViewIfNeeded();const src=await img.getAttribute('src');await page.waitForFunction(url=>Array.from(document.images).some(e=>e.getAttribute('src')===url&&e.complete&&e.naturalWidth>0),src,{timeout:10000});}
  const guideBounds=await page.locator('.guide-content').evaluate(el=>({right:el.getBoundingClientRect().right,viewport:document.documentElement.clientWidth,scroll:el.scrollWidth,client:el.clientWidth}));
  assert.ok(guideBounds.right<=guideBounds.viewport+1&&guideBounds.scroll<=guideBounds.client+1,JSON.stringify(guideBounds));
  await page.getByRole('link',{name:'Start planning free'}).click();
