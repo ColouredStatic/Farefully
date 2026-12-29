@@ -8,14 +8,14 @@ const app=raw.replace(/\bbootstrapFarefully\(\);\s*$/,'');
 assert.notEqual(app,raw);
 const browser=await chromium.launch({headless:true});
 try{
- for(const width of [320,390,768]){
+ for(const width of [320,390,768,1280]){
   const page=await browser.newPage({viewport:{width,height:844},isMobile:width<500,deviceScaleFactor:1,hasTouch:width<500});
   await page.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(u.origin!=='http://farefully.test')return route.abort();
    if(u.pathname==='/app/')return route.fulfill({contentType:'text/html',body:html});
    if(u.pathname==='/app/app.js')return route.fulfill({contentType:'text/javascript',body:app});
-   if(['/app/onboarding-polish.css','/app/onboarding-polish.js','/app/nutrition-data.js'].includes(u.pathname)){
+   if(['/app/onboarding-polish.css','/app/onboarding-polish.js','/app/nutrition-data.js','/app/family-kitchen.css'].includes(u.pathname)){
      return route.fulfill({contentType:u.pathname.endsWith('.css')?'text/css':'text/javascript',body:readFileSync(new URL('..'+u.pathname,import.meta.url),'utf8')});
    }
    return route.abort();
@@ -66,6 +66,23 @@ try{
   assert.equal(await page.evaluate(()=>state.paydayBackup),null);
   // Exercise the new home shortcuts, household lunch mode and basket review.
   await page.evaluate(()=>{go('home');render();});
+  // Verify the new stylesheet was loaded, and test the responsive layout itself.
+  const layout=await page.evaluate(()=>{
+   const nav=document.querySelector('.nav'),main=document.querySelector('main'),hero=document.querySelector('#home .hero'),budget=document.querySelector('#home .hello');
+   const nr=nav.getBoundingClientRect(),mr=main.getBoundingClientRect(),hr=hero.getBoundingClientRect(),br=budget.getBoundingClientRect();
+   return {navDirection:getComputedStyle(nav).flexDirection,navDisplay:getComputedStyle(nav).display,navLeft:nr.left,navRight:nr.right,mainLeft:mr.left,heroLeft:hr.left,heroRight:hr.right,budgetLeft:br.left,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,primaryRadius:getComputedStyle(document.getElementById('heroAction')).borderRadius};
+  });
+  assert.equal(layout.primaryRadius,'10px','Family kitchen CSS must be served');
+  assert.ok(layout.scroll<=layout.viewport+1,'Home has horizontal overflow: '+JSON.stringify(layout));
+  if(width>=1000){
+   assert.equal(layout.navDirection,'column');
+   assert.ok(layout.navRight<=layout.mainLeft+1,'Desktop navigation overlaps main content');
+   assert.ok(layout.heroRight<=layout.budgetLeft+1,'Dinner hero should sit left of budget');
+  }else assert.equal(layout.navDisplay,'grid','Mobile and tablet must keep bottom navigation');
+  if(width===390||width===1280){
+   mkdirSync('test-results',{recursive:true});
+   await page.screenshot({path:'test-results/family-kitchen-home-'+width+'.png',fullPage:true});
+  }
   await page.locator('#ffQuickBasket').click();
   assert.equal(await page.locator('#basket').evaluate(el=>el.classList.contains('active')),true);
   await page.locator('#wholeShopBudgetForm #ffFamilyAllowance summary').click();
@@ -76,6 +93,10 @@ try{
   await form.getByRole('button',{name:'Save allowance'}).click();
   assert.equal(await page.evaluate(()=>state.extrasAllowance),17.75);
   await page.evaluate(()=>go('plan'));
+  const planLayout=await page.evaluate(()=>({first:document.getElementById('plans').getBoundingClientRect().top,tools:document.querySelector('.ff-plan-tools').getBoundingClientRect().top,scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
+  assert.ok(planLayout.first<planLayout.tools,'Weekly meals should precede optional tools');
+  assert.ok(planLayout.scroll<=planLayout.viewport+1,'Plan has horizontal overflow');
+  if(width===390||width===1280) await page.screenshot({path:'test-results/family-kitchen-plan-'+width+'.png',fullPage:true});
   await page.locator('#ffPackedLunchMode').check();
   assert.equal(await page.evaluate(()=>state.packedLunchMode),true);
   assert.ok(await page.evaluate(()=>state.plan.every((_,i)=>{const m=slotFor(lunch,i);return !m||PACKED_LUNCH_NAMES.has(m.n)})));
@@ -157,4 +178,4 @@ try{
   await page.close();
  }
 }finally{await browser.close();}
-console.log('Whole-shop budget browser checks passed at 320, 390 and 768px.');
+console.log('Whole-shop budget browser checks passed at 320, 390, 768 and 1280px.');

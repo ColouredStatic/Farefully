@@ -201,3 +201,10 @@ body{background:var(--ff-paper)}
 
 /* Foodie F approved brand: vector artwork, responsive lockups. */
 .logo .ff-brand-lockup{display:block;width:176px;height:auto;max-width:100%;flex:none}.sitefoot .logo .ff-brand-lockup{width:150px}.appbrand .ff-brand-lockup{width:120px;height:auto;display:block}.sitehead .logo{flex-shrink:0}@media(max-width:560px){.logo .ff-brand-lockup{width:148px}.sitehead .navrow{gap:12px}.sitefoot .logo .ff-brand-lockup{width:140px}}@media(max-width:360px){.logo .ff-brand-lockup{width:132px}}
+
+/* Family kitchen campaign: use Farefully's own recipe illustrations. */
+.hero .mockhero{background:linear-gradient(180deg,rgba(18,64,53,.03) 20%,rgba(10,35,26,.88)),url('/app/recipe-images/shepherdclassic.webp') center/cover no-repeat;color:white}
+.foodshowcase .foodcard{border-radius:14px;box-shadow:none}
+.foodshowcase .foodcard img{aspect-ratio:4/3}
+.foodshowcase .ctas{margin-top:18px}
+.foodshowcase .micro{margin-top:10px}
