@@ -7,6 +7,13 @@ on:
       - 'app/app.js'
       - 'app/live-prices.json'
       - 'app/index.html'
+      - 'app/cook-once.mjs'
+      - 'app/cook-once.test.mjs'
+      - 'app/fridge-rescue.js'
+      - 'app/fridge-rescue.css'
+      - 'supabase/functions/farefully-fridge-rescue/**'
+      - 'tests/fridge-rescue-smoke.mjs'
+      - 'tests/fridge-rescue-edge-smoke.mjs'
       - 'app/account.html'
       - 'tests/customer-journey-browser.mjs'
       - 'app/onboarding-polish.js'
@@ -45,6 +52,13 @@ on:
       - 'app/app.js'
       - 'app/live-prices.json'
       - 'app/index.html'
+      - 'app/cook-once.mjs'
+      - 'app/cook-once.test.mjs'
+      - 'app/fridge-rescue.js'
+      - 'app/fridge-rescue.css'
+      - 'supabase/functions/farefully-fridge-rescue/**'
+      - 'tests/fridge-rescue-smoke.mjs'
+      - 'tests/fridge-rescue-edge-smoke.mjs'
       - 'app/account.html'
       - 'tests/customer-journey-browser.mjs'
       - 'app/onboarding-polish.js'
@@ -99,6 +113,12 @@ jobs:
           node-version: '22'
       - name: Validate approved Foodie F branding and PNG assets
         run: node tests/brand-assets-smoke.mjs
+      - name: Verify cook-once accounting and catalogue
+        run: node app/cook-once.test.mjs
+      - name: Verify Fridge Rescue ingredient review
+        run: node tests/fridge-rescue-smoke.mjs
+      - name: Verify Fridge Rescue backend mock
+        run: node --experimental-strip-types tests/fridge-rescue-edge-smoke.mjs
       - name: Validate application JavaScript syntax
         run: node --check app/app.js
       - name: Validate Plus basket and homepage plans

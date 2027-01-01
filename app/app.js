@@ -462,10 +462,10 @@ function bestPackQuote(ingredient,required,retailer){
   if(best){best.cost=+best.cost.toFixed(2);best.ingredient=ingredient;best.retailer=retailer}
   return best
 }
-function hybridQuote(retailer){
-  const need=state.need||{},details=[];let total=0,matched=0,eligible=0,personalCount=0;
+function hybridQuote(retailer,need=state.need||{},pantry=state.pantry||{}){
+  const details=[];let total=0,matched=0,eligible=0,personalCount=0;
   for(const[id,q0]of Object.entries(need)){
-    const p=P[id],have=Math.max(0,Number(state.pantry[id])||0),q=Math.max(0,q0-have);if(!p||!Number.isFinite(q)||q<=0)continue;eligible++;
+    const p=P[id],have=Math.max(0,Number(pantry[id])||0),q=Math.max(0,q0-have);if(!p||!Number.isFinite(q)||q<=0)continue;eligible++;
     const personal=personalPackPrice(id,retailer)!==null;
     const lq=!personal&&LIVE_RETAILERS.has(retailer)?bestPackQuote(id,q,retailer):null;
     if(lq){total+=lq.cost;matched++;details.push({id,live:true,cost:lq.cost,quote:lq})}
@@ -590,7 +590,7 @@ function migrateLegacyStorage(){
 migrateLegacyStorage();
 let profiles=JSON.parse(store.get(PK)||'[]'),active=store.get(AK),state=null;
 function def(){return{
-  adults:2,children:3,days:7,budget:200,extrasAllowance:0,personalPrices:[],packedLunchMode:false,paydayBackup:null,trolley:null,receiptHistory:[],avoid:[],pantry:{},plan:[],basket:{},need:{},total:0,checked:{},
+  adults:2,children:3,days:7,budget:200,extrasAllowance:0,personalPrices:[],packedLunchMode:false,cookOnceLink:null,paydayBackup:null,trolley:null,receiptHistory:[],freezerMeals:[],freezerDinner:null,avoid:[],pantry:{},plan:[],basket:{},need:{},total:0,checked:{},
   supermarket:'',autoRetailer:'Aldi',loyaltyPricing:true,useWeeklyOffers:true,taste:{proteins:{},styles:{},ingredients:{}},maxTime:45,vegFrequency:'some',fishFrequency:'some',
   novelty:'balanced',priority:'balance',ratings:{},tasteComplete:false,planGeneration:0,recentPlans:[],
   dietPattern:'omnivore',avoidGroups:[],allergens:[],dietComplete:false,setupComplete:false,customRecipes:[],shoppingExtras:[]
@@ -611,7 +611,9 @@ function def(){return{
   state.extrasAllowance=normaliseExtrasAllowance(state.extrasAllowance);
   state.personalPrices=normalisePersonalPrices(state.personalPrices);
   state.packedLunchMode=state.packedLunchMode===true;
-  state.trolley=normaliseTrolley(state.trolley);state.receiptHistory=normaliseReceipts(state.receiptHistory);
+  if(!state.cookOnceLink||typeof state.cookOnceLink!=='object')state.cookOnceLink=null;
+  if(Array.isArray(state.cookOnceLink))state.cookOnceLink=state.cookOnceLink.slice(0,7);
+  state.trolley=normaliseTrolley(state.trolley);state.receiptHistory=normaliseReceipts(state.receiptHistory);state.freezerMeals=ffNormalizeFreezer(state.freezerMeals);if(!state.freezerDinner||typeof state.freezerDinner!=='object')state.freezerDinner=null;if(Array.isArray(state.freezerDinner))state.freezerDinner=state.freezerDinner.slice(0,14);
   if(typeof state.setupComplete!=='boolean')state.setupComplete=false;
   if(typeof state.supermarket!=='string')state.supermarket='';
   if(!RETAILERS[state.autoRetailer])state.autoRetailer='Aldi';
@@ -768,7 +770,7 @@ function farefullyRenderDailyNutrition(){
   if(!size){out.textContent='Build a meal plan to see available nutrition estimates.';farefullyRenderNutritionPreferences([],false,0);return;}
   const day=nutritionSelectedDay;
   const items=[
-    ['Breakfast',slotFor(breakfast,day)],['Lunch',slotFor(lunch,day)],
+    ['Breakfast',slotFor(breakfast,day)],['Lunch',ffCookOnceLunch(day)],
     ['Dinner',meal(day)],['Planned snack',slotFor(snacks,day)]
   ];
   const rows=items.map(([label,dish])=>({label,estimate:farefullyEstimatedCalories(dish)}));
@@ -846,7 +848,7 @@ function farefullyChooseNutritionSuggestion(id){
   if(!(FAREFULLY_FEATURES.available&&FAREFULLY_FEATURES.plus===true&&nutritionOptedIn))return false;
   const day=nutritionSelectedDay;
   const choice=farefullyNutritionSuggestions(day).find(x=>x.m.id===id);
-  if(!choice||day<0||day>=state.plan.length)return false;
+  if(!choice||day<0||day>=state.plan.length||basketReviewLocked())return false;
   // A swap affects the shared family meal, not an individual child calorie allowance.
   state.plan[day]=choice.m.id;
   calc();save();render();
@@ -1239,7 +1241,7 @@ function build({persist=true}={}){
     state.days=7;
     showToast('A new fourteen-day plan requires Farefully Plus. Your seven-day plan is still free.');
   }
-  archiveCurrentPlan();state.plan=[];state.planGeneration=(state.planGeneration||0)+1;
+  archiveCurrentPlan();state.cookOnceLink=null;state.freezerDinner=null;state.plan=[];state.planGeneration=(state.planGeneration||0)+1;
   const allowed=allDinners().filter(m=>!hardBlocked(m)),pool=preferredDinnerPool(allowed);
   if(!pool.length){state.plan=[];state.basket={};state.need={};state.total=0;if(persist)save();showToast('No meals match every current dietary filter. Try adjusting the profile.');return}
   const used=new Set(),catCount={},styleCount={},vegTarget=targetCount('veg'),fishTarget=targetCount('fish');
@@ -1289,14 +1291,14 @@ function build({persist=true}={}){
   if(persist)save()
 }
 // Work on complete basket prices; never relax dietary exclusions or dislike thresholds.
-function reducePlanCost(pool,dishLookup,manual){
+function reducePlanCost(pool,dishLookup,manual,goal=mealBudgetTarget(),protectLoved=false){
   let changes=0;
-  for(let pass=0;pass<2&&state.total>mealBudgetTarget();pass++){
+  for(let pass=0;pass<2&&state.total>goal;pass++){
     let improved=false;
-    for(let i=0;i<state.plan.length&&state.total>mealBudgetTarget();i++){
+    for(let i=0;i<state.plan.length&&state.total>goal;i++){
       const current=meal(i);if(!current)continue;
       const before=state.total,currentFit=fitScore(current);
-      if(!manual&&state.ratings?.[current.id]==='love')continue;
+      if((!manual||protectLoved)&&state.ratings?.[current.id]==='love')continue;
       // Estimate promising swaps cheaply before verifying complete basket prices.
       const base={...state.need};
       for(const [id,q] of Object.entries(effectiveIngredients(current.i)))base[id]=Math.max(0,(base[id]||0)-q*pf());
@@ -1328,23 +1330,23 @@ function reducePlanCost(pool,dishLookup,manual){
 }
 let budgetRescuePreview=null;
 function budgetRescueKey(){
-  return JSON.stringify([active,state.plan,state.budget,state.extrasAllowance,state.packedLunchMode,state.personalPrices,state.pantry,state.checked,state.supermarket,state.loyaltyPricing,state.total,state.taste,state.ratings,state.dietPattern,state.avoidGroups,state.allergens,state.avoid,state.priority,state.novelty,state.maxTime,state.vegFrequency,state.fishFrequency]);
+  return JSON.stringify([active,state.plan,state.budget,state.extrasAllowance,state.packedLunchMode,state.personalPrices,state.pantry,state.checked,state.supermarket,state.loyaltyPricing,state.total,state.taste,state.ratings,state.dietPattern,state.avoidGroups,state.allergens,state.avoid,state.priority,state.novelty,state.maxTime,state.vegFrequency,state.fishFrequency,state.customRecipes,state.adults,state.children,state.paydayBackup,state.useWeeklyOffers,state.cookOnceLink,state.freezerDinner,state.freezerMeals]);
 }
 function previewBudgetRescue(){
   if(!state.plan.length||basketReviewLocked()){showToast('Finish or reset your collected shopping items before changing the meal plan.');return}
   calc();
-  if(state.total<=mealBudgetTarget()){showToast('Your current meal estimate fits the available food budget.');return}
+  if(state.paydayBackup){showToast('Restore your regular plan before comparing additional swaps.');return}
   const original=state.plan.slice(),before=state.total,key=budgetRescueKey();
   const pool=preferredDinnerPool(allDinners().filter(m=>!hardBlocked(m))),lookup=new Map(pool.map(m=>[m.id,m]));
   let candidate,after;
-  try{reducePlanCost(pool,lookup,true);candidate=state.plan.slice();after=state.total}
+  try{const within=before<=mealBudgetTarget();reducePlanCost(pool,lookup,true,within?0:mealBudgetTarget(),within);candidate=state.plan.slice();after=state.total}
   finally{state.plan=original;calc()}
   budgetRescuePreview=after<before?{key,candidate,before,after,changed:candidate.filter((id,i)=>id!==original[i]).length}:null;
   renderBudgetRescue();
   if(!budgetRescuePreview)showToast('No cheaper suitable dinner swaps found. Check pantry amounts or review the budget.');
 }
 function applyBudgetRescue(){
-  if(basketReviewLocked()||!budgetRescuePreview||budgetRescuePreview.key!==budgetRescueKey()){budgetRescuePreview=null;renderBudgetRescue();showToast('Your plan changed. Check for savings again.');return}
+  if(basketReviewLocked()||state.paydayBackup||!budgetRescuePreview||budgetRescuePreview.key!==budgetRescueKey()){budgetRescuePreview=null;renderBudgetRescue();showToast('Your plan changed. Check for savings again.');return}
   const preview=budgetRescuePreview,old=state.plan.slice(),before=state.total;
   if(preview.candidate.some(id=>{const m=allDinners().find(x=>x.id===id);return !m||hardBlocked(m)})){budgetRescuePreview=null;renderBudgetRescue();showToast('Meal preferences changed. Check again.');return}
   state.plan=preview.candidate.slice();calc();budgetRescuePreview=null;
@@ -1357,13 +1359,17 @@ function renderBudgetRescue(){
   panel.hidden=!state.plan.length;
   if(budgetRescuePreview&&budgetRescuePreview.key!==budgetRescueKey())budgetRescuePreview=null;
   const gap=state.total-mealBudgetTarget(),collected=basketReviewLocked();
-  find.disabled=gap<=0||collected;
+  find.disabled=collected||!!state.paydayBackup;
+  find.textContent=gap>0?'Find cheaper swaps':'Look for extra savings';
   btn.hidden=!budgetRescuePreview;
-  msg.textContent=budgetRescuePreview?'Estimated saving '+money(budgetRescuePreview.before-budgetRescuePreview.after)+' by changing '+budgetRescuePreview.changed+' dinner(s). New food basket: '+money(budgetRescuePreview.after)+'. '+(budgetRescuePreview.after<=mealBudgetTarget()?'Within the meal budget estimate.':'Still '+money(budgetRescuePreview.after-mealBudgetTarget())+' above the meal budget.'):collected?'Shopping is in progress. Reset collected items before changing meals.':gap>0?'Your food basket is '+money(gap)+' above the money available for meals. Check for cheaper suitable swaps without changing your plan.':'Your current food basket estimate fits the available meal budget. Actual prices may differ.';
+  msg.textContent=budgetRescuePreview?'Estimated saving '+money(budgetRescuePreview.before-budgetRescuePreview.after)+' by changing '+budgetRescuePreview.changed+' dinner(s). New food basket: '+money(budgetRescuePreview.after)+'. '+(budgetRescuePreview.after<=mealBudgetTarget()?'Within the meal budget estimate.':'Still '+money(budgetRescuePreview.after-mealBudgetTarget())+' above the meal budget.'):collected?'Shopping is in progress. Reset collected items before changing meals.':gap>0?'Your food basket is '+money(gap)+' above the money available for meals. Check for cheaper suitable swaps without changing your plan.':'Your current food basket estimate fits the available meal budget. You can still compare extra savings without replacing favourite dinners. Actual prices may differ.';
+  if(state.paydayBackup)msg.textContent='Restore your regular plan before comparing additional swaps.';
+  if(budgetRescuePreview){const byId=new Map(allDinners().map(m=>[m.id,m.n]));const swaps=budgetRescuePreview.candidate.map((id,i)=>id===state.plan[i]?null:'Day '+(i+1)+': '+(byId.get(state.plan[i])||'Dinner')+' → '+(byId.get(id)||'Dinner')).filter(Boolean);msg.textContent+=' Proposed changes: '+swaps.join('; ')+'.';}
 }
 let paydayPreview=null;
 function paydayKey(){return JSON.stringify([budgetRescueKey(),state.adults,state.children,state.days,state.customRecipes,state.paydayBackup,state.useWeeklyOffers,state.planGeneration])}
-function paydayCanChange(){return state.setupComplete&&state.tasteComplete&&state.dietComplete&&!state.trolley&&!Object.values(state.checked||{}).some(Boolean)}
+function paydayHasAllocations(){return !!state.cookOnceLink||!!state.freezerDinner}
+function paydayCanChange(){return state.setupComplete&&state.tasteComplete&&state.dietComplete&&!state.trolley&&!paydayHasAllocations()&&!Object.values(state.checked||{}).some(Boolean)}
 function paydayBackup(){return state.paydayBackup||{days:state.days,budget:state.budget,extrasAllowance:state.extrasAllowance,priority:state.priority,plan:state.plan.slice()}}
 function createPaydayPreview(days,cash,reserve){
   if(!paydayCanChange()||!Number.isInteger(days)||days<1||days>7||!Number.isFinite(cash)||cash<0||cash>5000||!Number.isFinite(reserve)||reserve<0||reserve>cash)return null;
@@ -1410,7 +1416,7 @@ function applyPaydayPreview(){
   if(p.plan.some(id=>{const m=allDinners().find(x=>x.id===id);return !m||hardBlocked(m)})){paydayPreview=null;renderPayday();showToast('Meal preferences changed. Preview again.');return}
   try{
     state=JSON.parse(JSON.stringify(original));
-    state.paydayBackup=backup;state.days=p.days;state.budget=p.cash;state.extrasAllowance=p.reserve;state.priority='budget';state.plan=p.plan.slice();state.checked={};calc();
+    state.paydayBackup=backup;state.cookOnceLink=null;state.freezerDinner=null;state.days=p.days;state.budget=p.cash;state.extrasAllowance=p.reserve;state.priority='budget';state.plan=p.plan.slice();state.checked={};calc();
     if(wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget).combined>Math.min(p.combined,p.cash)+.005){state=original;paydayPreview=null;renderPayday();showToast('The estimate increased. Preview again.');return}
   }catch(err){state=original;throw err}
   paydayPreview=null;save();render();go('plan');showToast('Payday plan applied. Your usual plan is saved.');
@@ -1428,15 +1434,14 @@ function renderPayday(){
   const p=paydayPreview;
   find.disabled=!paydayCanChange();restore.hidden=!state.paydayBackup;restore.disabled=!paydayCanChange();apply.hidden=!paydayWithinBudget(p);
   list.textContent=p?p.names.map((n,i)=>'Day '+(i+1)+': '+n).join(' · '):'';
-  msg.textContent=p?money(p.combined)+' estimated for '+p.days+' day(s), including reserve. '+(p.combined>p.cash?money(p.combined-p.cash)+' above your cash target. This plan is not within budget.':money(p.cash-p.combined)+' left in your cash target (estimated).')+(p.missingSlots.length?' No suitable '+p.missingSlots.join(', ')+' suggestions; these are not included in the estimate.':' Includes planned breakfast, lunch, dinner and snacks.')+' Prices and availability may vary.':!paydayCanChange()?'Finish setup or reset collected items to change plans.':state.paydayBackup?'Payday Mode is active. Your usual plan is saved.':'Choose days and cash available. Preview before replacing your current plan.';
+  msg.textContent=p?money(p.combined)+' estimated for '+p.days+' day(s), including reserve. '+(p.combined>p.cash?money(p.combined-p.cash)+' above your cash target. This plan is not within budget.':money(p.cash-p.combined)+' left in your cash target (estimated).')+(p.missingSlots.length?' No suitable '+p.missingSlots.join(', ')+' suggestions; these are not included in the estimate.':' Includes planned breakfast, lunch, dinner and snacks.')+' Prices and availability may vary.':!paydayCanChange()?(paydayHasAllocations()?'Resolve reserved leftover lunches or freezer dinners before replacing your plan.':'Finish setup or reset collected items to change plans.'):state.paydayBackup?'Payday Mode is active. Your usual plan is saved.':'Choose days and cash available. Preview before replacing your current plan.';
   if(p){apply.textContent='Use this plan';if(!paydayWithinBudget(p))msg.textContent+=' A complete plan within your cash target could not be found. Try fewer days, update your pantry or adjust your reserve. Your usual plan is unchanged.';}
 }
 function rebuildPlan(){build();render();go('plan');showToast('Fresh plan built from your current preferences')}
 function calc(){
-  const need={},f=pf();
+  const need={},f=pf(),linked=ffCookOnceValidLinks(),frozen=ffFreezerValidDinners();
   for(let i=0;i<state.plan.length;i++){
-    const b=slotFor(breakfast,i),l=slotFor(lunch,i),sn=slotFor(snacks,i),d=meal(i);
-    if(b)add(need,effectiveIngredients(b.i),f);if(l)add(need,effectiveIngredients(l.i),f);if(sn)add(need,effectiveIngredients(sn.i),f);if(d)add(need,effectiveIngredients(d.i),f)
+    add(need,ffCookOnceDayNeed(i,f,linked,frozen));
   }
   state.need=need;let b={};
   for(const[k,q]of Object.entries(need)){
@@ -1467,7 +1472,7 @@ function renderPackedLunchMode(){
 }
 function setPackedLunchMode(enabled){
  if(!active||!state.plan.length||state.trolley||state.paydayBackup||Object.values(state.checked||{}).some(Boolean)){renderPackedLunchMode();return;}
- state.packedLunchMode=enabled===true;budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Lunch choices and shopping basket updated.');
+ state.packedLunchMode=enabled===true;if(state.packedLunchMode)state.cookOnceLink=null;budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Lunch choices and shopping basket updated.');
 }
 {const el=document.getElementById('ffPackedLunchMode');if(el)el.addEventListener('change',()=>setPackedLunchMode(el.checked));}
 function basketReviewRows(basket=state.basket,need=state.need,pantry=state.pantry){
@@ -1586,8 +1591,127 @@ function renderFavourites(){
  if(!window.confirm('Replace '+old.n+' with '+m.n+'? Your shopping estimate may change.'))return;
  if(replaceWithFavourite(id,Number(raw))){showToast('Favourite added to your plan.');}else showToast('This favourite is no longer available for this plan.');
 });}
+
+ // Cook-once proposals change the saved plan only after explicit confirmation.
+ // Reviewed recipes only; do not use a general batch-cook badge as a safety decision.
+ const FF_COOK_ONCE_REVIEWED=new Set(['lentilbolo','lentilpie','butterbeanpotstew','chickpeapasta','chickenvegsoup','bolognese','cottage']);
+ let ffCookOnceRequest=0,ffCookOnceCandidate=null;
+ function ffCookOnceSourceValid(m){return !!m&&FF_COOK_ONCE_REVIEWED.has(m.id)&&!m.custom&&!hardBlocked(m)&&!Object.keys(m.i).some(k=>adaptIngredient(k)!==k)&&!Object.keys(effectiveIngredients(m.i)).some(k=>!P[k]||/rice/i.test(k));}
+ function ffCookOnceValidLink(raw=state.cookOnceLink){
+   if(!raw||state.packedLunchMode||state.paydayBackup||!Number.isInteger(raw.from)||raw.from<0||raw.to!==raw.from+1||raw.to>=state.plan.length||raw.generation!==state.planGeneration||raw.factor!==pf())return null;
+   const m=meal(raw.from),l=slotFor(lunch,raw.to);
+   if(!ffCookOnceSourceValid(m)||m.id!==raw.recipeId||!l||JSON.stringify(effectiveIngredients(m.i))!==raw.dinnerKey||JSON.stringify([l.n,effectiveIngredients(l.i)])!==raw.lunchKey)return null;
+   return raw;
+ }
+ function ffCookOnceStoredLinks(raw=state?.cookOnceLink){return Array.isArray(raw)?raw.slice(0,7):raw?[raw]:[];}
+ function ffCookOnceValidLinks(raw=state?.cookOnceLink){
+   if(!state)return [];
+   const frozen=ffFreezerValidDinners(),from=new Set(),to=new Set(),out=[];
+   for(const row of ffCookOnceStoredLinks(raw)){
+     const link=ffCookOnceValidLink(row);
+     if(!link||frozen.some(x=>x.day===link.from)||from.has(link.from)||to.has(link.to))continue;
+     from.add(link.from);to.add(link.to);out.push(link);
+   }
+   return out.sort((a,b)=>a.from-b.from);
+ }
+ // Membership gates new multi-link creation; already saved allocations remain
+ // intact on expiry so an active shopping list is not unexpectedly changed.
+ function ffCookOnceLimit(){return FAREFULLY_FEATURES.available&&FAREFULLY_FEATURES.plus===true?Math.min(7,Math.max(1,state.plan.length-1)):1;}
+ function ffCookOnceDayNeed(day,f=pf(),links=ffCookOnceValidLinks(),frozen=ffFreezerValidDinners()){
+   const rows=Array.isArray(links)?links:links?[links]:[];
+   const need={};for(const arr of [breakfast,snacks]){const m=slotFor(arr,day);if(m)add(need,effectiveIngredients(m.i),f);}
+   const l=slotFor(lunch,day),m=meal(day);
+   if(l&&!rows.some(x=>x.to===day))add(need,effectiveIngredients(l.i),f);
+   const frozenRows=Array.isArray(frozen)?frozen:frozen?[frozen]:[];
+   if(m&&!frozenRows.some(x=>x.day===day))add(need,effectiveIngredients(m.i),f*(rows.some(x=>x.from===day)?2:1));
+   return need;
+ }
+ function ffCookOnceLunch(day){const link=ffCookOnceValidLinks().find(x=>x.to===day);return link?meal(link.from):slotFor(lunch,day);}
+ function ffCookOncePlanLunch(day){const link=ffCookOnceValidLinks().find(x=>x.to===day);return link?'Reserved '+meal(link.from).n+' from day '+(link.from+1):safeSlotName(slotFor(lunch,day));}
+ function ffCookOnceMakeLink(proposal){const m=meal(proposal.from),l=slotFor(lunch,proposal.to);return {from:proposal.from,to:proposal.to,recipeId:m.id,generation:state.planGeneration,factor:pf(),dinnerKey:JSON.stringify(effectiveIngredients(m.i)),lunchKey:JSON.stringify([l.n,effectiveIngredients(l.i)])};}
+ function ffCookOncePreviewKey(){return JSON.stringify([budgetRescueKey(),state.planGeneration,selectedRetailer(),state.liveCoverage,state.need]);}
+ function ffCookOnceApply(){
+   const p=ffCookOnceCandidate;if(!p||!ffCookOnceAvailable()||p.key!==ffCookOncePreviewKey()||!p.links.length||p.links.length>ffCookOnceLimit()||ffCookOnceValidLinks(p.links).length!==p.links.length){ffCookOnceRender();showToast('Your plan changed. Compare leftovers again.');return;}
+   const shop=selectedRetailer(),before=Math.round(hybridQuote(shop).total*100),old=state.cookOnceLink;
+   state.cookOnceLink=p.links.length===1?p.links[0]:p.links;calc();
+   const after=Math.round(hybridQuote(shop).total*100);
+   if(after>=before||after!==p.estimatedPennies){state.cookOnceLink=old;calc();render();showToast('Prices changed. Your original plan was kept.');return;}
+   budgetRescuePreview=null;paydayPreview=null;ffCookOnceCandidate=null;save();render();showToast(p.links.length+' leftover lunch allocation(s) applied; basket updated.');
+ }
+ function ffCookOnceRemove(){if(!active||basketReviewLocked()||!state.cookOnceLink)return;state.cookOnceLink=null;budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Original lunches restored.');}
+ function ffCookOnceAvailable(){return !!active&&state.plan.length>1&&!state.packedLunchMode&&!state.paydayBackup&&!state.cookOnceLink&&!basketReviewLocked();}
+ function ffCookOnceDays(){
+   const scale=m=>{const out={};if(m)add(out,effectiveIngredients(m.i),pf());return out;};
+   const frozen=ffFreezerValidDinners();
+   return state.plan.map((_,i)=>{
+     const m=frozen.some(x=>x.day===i)?null:meal(i),l=slotFor(lunch,i),other={};
+     add(other,scale(slotFor(breakfast,i)));add(other,scale(slotFor(snacks,i)));
+     return {dinner:m?{id:m.id,ingredients:scale(m)}:null,lunch:l?{ingredients:scale(l)}:null,other};
+   });
+ }
+ function ffCookOnceSources(){
+   return state.plan.map((_,i)=>meal(i)).filter(ffCookOnceSourceValid).map(m=>m.id);
+ }
+ function ffCookOnceRender(){
+   ffCookOnceRequest++;ffCookOnceCandidate=null;
+   const btn=document.getElementById('ffCookOncePreview'),out=document.getElementById('ffCookOnceOutput'),apply=document.getElementById('ffCookOnceApply'),remove=document.getElementById('ffCookOnceRemove');
+   if(!btn||!out||!apply||!remove)return;
+   apply.hidden=true;const links=ffCookOnceValidLinks();remove.hidden=!links.length;remove.disabled=basketReviewLocked();btn.disabled=!ffCookOnceAvailable();
+   if(links.length){out.innerHTML='<p><b>'+links.length+' linked lunch'+(links.length===1?'':'es')+'</b></p><ul>'+links.map(link=>'<li>Day '+(link.from+1)+': cook two batches of '+esc(meal(link.from).n)+'; reserve one for day '+(link.to+1)+' lunch.</li>').join('')+'</ul><p class="small">Basket includes both batches and excludes replaced lunches. Cool promptly, refrigerate within two hours, use the next day and reheat once until steaming throughout. Discard if storage is uncertain.</p>';return;}
+   out.textContent=btn.disabled?'Build a regular plan with home lunches, and finish any active shop before comparing leftovers.':ffCookOnceLimit()>1?'Plus: find up to '+ffCookOnceLimit()+' cheaper next-day leftover lunches in this plan.':'Free: find one cheaper next-day leftover lunch. Plus can compare multiple lunches together.';
+ }
+ async function ffCookOncePreview(){
+   const out=document.getElementById('ffCookOnceOutput'),btn=document.getElementById('ffCookOncePreview');
+   if(!out||!btn||!ffCookOnceAvailable())return;
+   const request=++ffCookOnceRequest;ffCookOnceCandidate=null;const apply=document.getElementById('ffCookOnceApply');if(apply)apply.hidden=true;btn.disabled=true;out.textContent='Comparing full shopping packs…';
+   try{
+     const {planCookOnce}=await import('./cook-once.mjs?v=1');
+     if(request!==ffCookOnceRequest||!ffCookOnceAvailable())return;
+     const retailer=selectedRetailer(),days=ffCookOnceDays(),pantry={};
+     for(const [id,qty] of Object.entries(state.pantry||{}))if(P[id]&&Number.isFinite(Number(qty))&&Number(qty)>=0)pantry[id]=Number(qty);
+     const quote=(need,stock)=>Math.round(hybridQuote(retailer,need,stock).total*100);
+     const result=planCookOnce({days,pantry,quote,allowedSources:ffCookOnceSources(),maxLinks:ffCookOnceLimit()});
+     // Check that the same-shop baseline matches the current pricing path before showing a claim.
+     if(result.baselinePennies!==Math.round(hybridQuote(retailer).total*100))throw new Error('Baseline mismatch');
+     if(!result.links.length){out.textContent='No cheaper reviewed next-day lunch substitution was found for this plan. Your existing meals are unchanged.';return;}
+     const links=result.links.map(ffCookOnceMakeLink);
+     if(ffCookOnceValidLinks(links).length!==links.length)throw Error('Invalid proposed links');
+     ffCookOnceCandidate={key:ffCookOncePreviewKey(),links,estimatedPennies:result.estimatedPennies};
+     document.getElementById('ffCookOnceApply').hidden=false;
+     const details=links.map(link=>{
+       const m=meal(link.from),l=slotFor(lunch,link.to);
+       const amounts=Object.entries(days[link.from].dinner.ingredients).map(([id,q])=>'<li>'+esc(P[id].n)+': '+esc(fmtQty(id,q*2))+'</li>').join('');
+       return '<div style="border-top:1px solid #d7e5db;padding:8px 0"><p><b>Day '+(link.from+1)+':</b> Cook two household batches of '+esc(m.n)+'. Serve one and reserve the other before serving. <b>Day '+(link.to+1)+':</b> use it instead of '+esc(safeSlotName(l))+'.</p><details><summary>Double-batch ingredient quantities</summary><ul>'+amounts+'</ul><p>Cook in separate batches if necessary. Follow the original recipe for each batch.</p></details></div>';
+     }).join('');
+     out.innerHTML='<p><b>'+money(result.estimatedSavingPennies/100)+' potential basket saving</b> · '+esc(retailer)+' estimate · '+links.length+' linked lunch'+(links.length===1?'':'es')+'</p><p>'+money(result.baselinePennies/100)+' → '+money(result.estimatedPennies/100)+' (meal ingredients only; same pantry and retailer).</p>'+details+'<p class="small">Cool promptly and refrigerate within two hours; use the next day, reheat only once until steaming hot throughout. If cooling or storage is uncertain, discard. Check product labels. Select Apply to update your basket and plan.</p>';
+   }catch(err){if(request===ffCookOnceRequest)out.textContent='The comparison could not be verified. Your existing plan and basket are unchanged.';console.warn('Cook-once preview',err);}
+   finally{if(request===ffCookOnceRequest)btn.disabled=!ffCookOnceAvailable();}
+ }
+ function ffHomeFoodSummary(){
+   const out=document.getElementById('ffHomeFoodSummary');if(!out||!state)return;
+   const pantry=Object.keys(state.pantry||{}).filter(k=>P[k]&&Number(state.pantry[k])>0).length;
+   const lunches=ffCookOnceValidLinks().length,frozen=ffFreezerValidDinners().filter(row=>!row.eaten).length;
+   const parts=[pantry?pantry+' pantry ingredient'+(pantry===1?'':'s')+' saved':'Add your pantry ingredients to get started'];
+   if(lunches)parts.push(lunches+' linked leftover lunch'+(lunches===1?'':'es'));
+   if(frozen)parts.push(frozen+' freezer dinner'+(frozen===1?'':'s')+' reserved');
+   out.textContent=parts.join(' · ');
+ }
+ function ffBudgetRealitySummary(){
+   const out=document.getElementById('ffBudgetRealityOutput');if(!out)return;
+   if(!state.plan.length){out.textContent='Build a plan to see your budget position.';return;}
+   const x=wholeShopBudgetEstimate(state.total,state.extrasAllowance,state.budget);
+   const records=normaliseReceipts(state.receiptHistory).slice(0,4);
+   const sum=records.reduce((a,r)=>({actual:a.actual+r.actual,budget:a.budget+r.budget,estimate:a.estimate+r.estimate}),{actual:0,budget:0,estimate:0});
+   const diff=sum.budget-sum.actual;
+   out.innerHTML='<p><b>Current whole-shop estimate: '+money(x.combined)+'</b><br>'+money(Math.abs(x.remaining))+(x.remaining<0?' above':' below')+' your target, including the household extras allowance.</p>'
+    +(records.length?'<p><b>Last '+records.length+' recorded shop'+(records.length===1?'':'s')+': '+money(sum.actual/100)+'</b><br>'+money(Math.abs(diff)/100)+(diff<0?' above':' below')+' the combined starting budgets ('+money(sum.budget/100)+'). Starting estimates: '+money(sum.estimate/100)+'.</p><p class="small">These are entered checkout totals, not verified savings caused by Farefully. Shops may cover different periods or items.</p>':'<p class="small">Record your final checkout total in the basket to build an actual-spend history. Estimates are not money already saved.</p>');
+ }
+ {const btn=document.getElementById('ffCookOncePreview');if(btn)btn.addEventListener('click',ffCookOncePreview);const apply=document.getElementById('ffCookOnceApply'),remove=document.getElementById('ffCookOnceRemove');if(apply)apply.addEventListener('click',ffCookOnceApply);if(remove)remove.addEventListener('click',ffCookOnceRemove);}
+
 function renderUnsafe(){
-  calc();renderPackedLunchMode();renderBasketReview();personalPriceEditor();renderFavourites();
+  const oldFrozen=ffFreezerStoredDinners(),validFrozen=ffFreezerValidDinners();const invalidFrozen=!!state.freezerDinner&&(!validFrozen.length||oldFrozen.length!==validFrozen.length);if(invalidFrozen){ffFreezerSaveDinners(validFrozen);budgetRescuePreview=null;paydayPreview=null;}
+  const oldLinks=ffCookOnceStoredLinks(),validLinks=ffCookOnceValidLinks();const invalidLink=!!state.cookOnceLink&&(!validLinks.length||oldLinks.length!==validLinks.length);if(invalidLink){state.cookOnceLink=validLinks.length>1?validLinks:validLinks[0]||null;budgetRescuePreview=null;paydayPreview=null;}
+  calc();renderPackedLunchMode();renderBasketReview();personalPriceEditor();renderFavourites();ffCookOnceRender();ffBudgetRealitySummary();ffHomeFoodSummary();if(invalidLink){const out=document.getElementById('ffCookOnceOutput');if(out)out.textContent='Your plan or dietary settings changed. Affected linked lunches have been removed and their original lunches restored. Review the updated basket before shopping.';}
   const p=prof(),hasPlan=state.plan.length>0,retailer=selectedRetailer(),autoShop=!RETAILERS[state.supermarket];
   const matchingDinners=hasPlan?-1:allDinners().filter(m=>!hardBlocked(m)).length;
   document.getElementById('profileBtn').textContent=p?p.name:'Set up';
@@ -1609,7 +1733,7 @@ function renderUnsafe(){
     hero.style.backgroundImage=photoBackground(m0);document.getElementById('heroTitle').textContent=m0.n+' tonight';
     document.getElementById('heroTime').textContent=m0.t+' min';document.getElementById('heroPP').textContent=money(cost(m0)/(state.adults+state.children))+' pp';
     const pc=Object.keys(effectiveIngredients(m0.i)).filter(k=>(state.pantry[k]||0)>0).length;document.getElementById('heroPantry').textContent=pc+' pantry item'+(pc==1?'':'s');
-    heroAction.textContent='Start cooking →';heroAction.onclick=()=>openRecipe(0);document.getElementById('heroPrep').innerHTML=prepBadges(m0)+offerBadge(m0)
+    heroAction.textContent=ffFreezerValidDinners().some(x=>x.day===0)?'Freezer dinner details →':'Start cooking →';heroAction.onclick=()=>openRecipe(0);document.getElementById('heroPrep').innerHTML=prepBadges(m0)+offerBadge(m0)
   }else{
     hero.style.backgroundImage='none';document.getElementById('heroTitle').textContent=matchingDinners>0?'Your plan is ready to generate':state.setupComplete?'No dinners meet all strict exclusions':'Set up your household';
     document.getElementById('heroTime').textContent=matchingDinners>0?matchingDinners+' matching dinners':'Review your settings';document.getElementById('heroPP').textContent='';document.getElementById('heroPantry').textContent='';document.getElementById('heroPrep').innerHTML='';
@@ -1623,7 +1747,7 @@ function renderUnsafe(){
   const prepMeals=state.plan.map((x,i)=>meal(i)).filter(Boolean),batchCount=prepMeals.filter(m=>prepFlags(m).batch).length,freezeCount=prepMeals.filter(m=>prepFlags(m).freeze).length,prepSummary=document.getElementById('prepSummary');
   if(prepMeals.length&&(batchCount||freezeCount)){prepSummary.style.display='flex';prepSummary.innerHTML=`<div><b>Meal-prep friendly plan</b><div class="prepcounts">${batchCount} batch-cook option${batchCount===1?'':'s'} · ${freezeCount} freezer-friendly option${freezeCount===1?'':'s'}</div></div><div class="prepbadges"><span class="prepbadge batch">🍲 Batch cook</span><span class="prepbadge freeze">❄️ Freezer friendly</span></div>`}else prepSummary.style.display='none';
   document.getElementById('days').innerHTML=state.plan.map((x,i)=>`<button class="day" data-ff-action="scroll-day" data-index="${i}"><b>${state.paydayBackup?'Day '+(i+1):['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i%7]}</b><div class="small">${i+1}</div></button>`).join('');
-  document.getElementById('plans').innerHTML=state.plan.map((x,i)=>{const m=meal(i),b=slotFor(breakfast,i),l=slotFor(lunch,i),sn=slotFor(snacks,i);return`<div class="meal card" id="m${i}"><img class="thumb" src="${image(m)}" data-ff-photo-id="${esc(m.id)}" loading="lazy" decoding="async" data-ff-action="open-recipe" data-index="${i}" alt="${esc(m.n)}"><div><div class="small" style="font-weight:800">DAY ${i+1}</div><h3 data-ff-action="open-recipe" data-index="${i}">${esc(m.n)}</h3><div class="small">⏱ ${m.t} min · ${money(cost(m)/(state.adults+state.children))} pp</div>${householdFitBadge(m)}${prepBadges(m)}${offerBadge(m)}<div class="desc">${esc(m.d)}</div>${householdFitExplanation(m)}<div class="mealextras"><b>Breakfast:</b> ${esc(safeSlotName(b))}<br><b>Lunch:</b> ${esc(safeSlotName(l))}<br><b>Snack:</b> ${esc(safeSlotName(sn))}</div><div class="actions"><button class="soft" data-ff-action="open-swap" data-index="${i}">↔ Swap</button></div></div><button class="chev" aria-label="Open ${esc(m.n)} recipe" data-ff-action="open-recipe" data-index="${i}">›</button></div>`}).join('')||planEmptyMessage(matchingDinners);
+  document.getElementById('plans').innerHTML=state.plan.map((x,i)=>{const m=meal(i),b=slotFor(breakfast,i),l=slotFor(lunch,i),sn=slotFor(snacks,i);return`<div class="meal card" id="m${i}"><img class="thumb" src="${image(m)}" data-ff-photo-id="${esc(m.id)}" loading="lazy" decoding="async" data-ff-action="open-recipe" data-index="${i}" alt="${esc(m.n)}"><div><div class="small" style="font-weight:800">DAY ${i+1}</div><h3 data-ff-action="open-recipe" data-index="${i}">${esc(m.n)}</h3><div class="small">⏱ ${m.t} min · ${money(cost(m)/(state.adults+state.children))} pp</div>${householdFitBadge(m)}${prepBadges(m)}${offerBadge(m)}<div class="desc">${esc(m.d)}</div>${householdFitExplanation(m)}${ffFreezerValidDinners().some(x=>x.day===i)?'<div class="small"><b>Freezer dinner · original ingredients not on shopping list.</b></div>':''}${ffCookOnceValidLinks().some(x=>x.from===i)?'<div class="small"><b>Cook two household batches today; reserve one for tomorrow.</b></div>':''}<div class="mealextras"><b>Breakfast:</b> ${esc(safeSlotName(b))}<br><b>Lunch:</b> ${esc(ffCookOncePlanLunch(i))}<br><b>Snack:</b> ${esc(safeSlotName(sn))}</div><div class="actions"><button class="soft" data-ff-action="open-swap" data-index="${i}">↔ Swap</button></div></div><button class="chev" aria-label="Open ${esc(m.n)} recipe" data-ff-action="open-recipe" data-index="${i}">›</button></div>`}).join('')||planEmptyMessage(matchingDinners);
 
   document.getElementById('basketTotal').textContent=money(state.total);
   const basketBudget=document.getElementById('basketRemain');
@@ -1696,7 +1820,8 @@ function renderUnsafe(){
         +(biggest?'Largest estimated basket lines: '+biggest+'.':'');
     }
   }
-  renderPantryPicker();renderPantryHighlights();renderCupboardMeals();renderRetailerComparison();renderWeeklyOffers();
+  renderPantryPicker();renderPantryHighlights();ffRenderFreezer();ffRenderFreezerPlan();ffRenderPlusReceiptInsights();renderCupboardMeals();renderRetailerComparison();renderWeeklyOffers();
+  if(invalidFrozen){const note=document.getElementById('ffFreezerPlanOutput');if(note)note.textContent='The freezer allocation no longer matches this plan or household. The original dinner ingredients are back in the shopping basket. Review your list.';}
   const shopSummary=autoShop?`No preference → ${retailer} lowest model estimate`:state.supermarket;
   document.getElementById('householdCard').innerHTML=`<p><b>Adults:</b> ${state.adults}</p><p><b>Children:</b> ${state.children}</p><p><b>Plan:</b> ${state.days} days</p><p><b>Whole-shop budget:</b> ${money(state.budget)}</p><p><b>Reserved for extras:</b> ${money(normaliseExtrasAllowance(state.extrasAllowance))}</p><p><b>Meal ingredient target:</b> ${money(mealBudgetTarget())}</p><p><b>Supermarket:</b> ${esc(shopSummary||'Not selected')}</p><p><b>Loyalty pricing:</b> ${state.loyaltyPricing?'On':'Off'}</p><p><b>Weekly offers in planning:</b> ${state.useWeeklyOffers?'On':'Off'}</p><p><b>Diet:</b> ${esc(state.dietPattern==='omnivore'?'No specific diet':state.dietPattern)}</p><p><b>Extra exclusions:</b> ${esc((state.avoidGroups||[]).join(', ')||'None')}</p><p><b>Allergen filters:</b> ${esc((state.allergens||[]).join(', ')||'None')}</p><p><b>Not keen:</b> ${esc(Object.entries(state.taste?.proteins||{}).filter(([k,v])=>v===-1&&k!=='Halloumi & cheese').map(([k])=>k).concat(Object.entries(state.taste?.styles||{}).filter(([,v])=>v===-1).map(([k])=>k),Object.entries(state.taste?.ingredients||{}).filter(([,v])=>v===-1).map(([k])=>k)).join(', ')||'None')}</p><p><b>Never suggest:</b> ${esc(Object.entries(state.taste?.proteins||{}).filter(([k,v])=>v===-2&&k!=='Halloumi & cheese').map(([k])=>k).concat(Object.entries(state.taste?.styles||{}).filter(([,v])=>v===-2).map(([k])=>k),Object.entries(state.taste?.ingredients||{}).filter(([,v])=>v===-2).map(([k])=>k),(state.avoid||[])).join(', ')||'Nothing added')}</p><p><b>Weeknight time:</b> ${state.maxTime>=999?'No limit':state.maxTime+' minutes'}</p><p><b>Priority:</b> ${esc({budget:'Lowest cost',family:'Everyone eats it',quick:'Quick cooking',variety:'More variety',balance:'Balanced'}[state.priority]||'Balanced')}</p><div class="profile-summary"><b>Taste Profile:</b> ${state.tasteComplete?'Active · recommendations ranked for this household':'Not finished yet'}</div><p><b>Profile:</b> ${state.setupComplete&&state.tasteComplete?'Ready':'Setup incomplete'}</p>`;
   applyAccessibility();save()
@@ -1823,6 +1948,164 @@ function quickPantry(id){
   state.pantry[id]=(state.pantry[id]||0)+row.quick;
   calc();render();showToast(`${row.name} added to pantry`)
 }
+
+ // Cooked freezer portions are separate from raw ingredient pantry stock.
+ function ffDateKey(value){
+   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+   const date=new Date(value+'T00:00:00Z');
+   return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value?value:null;
+ }
+ function ffTodayKey(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');}
+ function ffNormalizeFreezer(rows,today=ffTodayKey()){
+   const seen=new Set(),out=[];
+   for(const row of Array.isArray(rows)?rows:[]){
+     if(!row||typeof row.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.id)||seen.has(row.id)||typeof row.name!=='string')continue;
+     const name=row.name.trim().slice(0,100),frozen=ffDateKey(row.frozen),review=ffDateKey(row.review);
+     if(!name||!frozen||frozen>today||!Number.isInteger(row.portions)||row.portions<1||row.portions>100)continue;
+     seen.add(row.id);out.push({id:row.id,name,portions:row.portions,frozen,review:review&&review>=frozen?review:null});
+     if(out.length>=100)break;
+   }
+   return out.sort((a,b)=>(a.review||'9999-99-99').localeCompare(b.review||'9999-99-99')||a.frozen.localeCompare(b.frozen)||a.id.localeCompare(b.id));
+ }
+ function ffFreezerConsume(rows,id,quantity,today=ffTodayKey()){
+   const clean=ffNormalizeFreezer(rows,today),entry=clean.find(x=>x.id===id);
+   if(!entry||!Number.isInteger(quantity)||quantity<1||quantity>entry.portions)return null;
+   return clean.map(x=>x.id===id?{...x,portions:x.portions-quantity}:x).filter(x=>x.portions>0);
+ }
+
+ // A freezer batch may replace one complete planned dinner after the household
+ // explicitly verifies that the actual meal is identical to the current recipe.
+ // Reservations do not remove stock until the household marks the meal eaten.
+
+ function ffFreezerStoredDinners(raw=state?.freezerDinner){return Array.isArray(raw)?raw.slice(0,14):raw?[raw]:[];}
+ function ffFreezerSaveDinners(rows){state.freezerDinner=rows.length>1?rows:rows[0]||null;}
+ function ffFreezerRowValid(raw){
+   if(!state||!raw||state.paydayBackup||!Number.isInteger(raw.day)||raw.day<0||raw.day>=state.plan.length||raw.generation!==state.planGeneration||!Number.isInteger(raw.people)||raw.people<1||raw.people!==state.adults+state.children||raw.factor!==pf())return null;
+   const m=meal(raw.day);
+   if(!ffCookOnceSourceValid(m)||m.id!==raw.recipeId||JSON.stringify(effectiveIngredients(m.i))!==raw.ingredients||typeof raw.batchName!=='string'||typeof raw.batchId!=='string')return null;
+   return raw;
+ }
+ function ffFreezerValidDinners(raw=state?.freezerDinner){
+   if(!state)return [];
+   const batches=new Map(ffNormalizeFreezer(state.freezerMeals).map(x=>[x.id,x])),used=new Map(),recipes=new Map(),days=new Set(),out=[];
+   // Eaten allocations retain their historical basket exclusion but never reserve remaining stock.
+   const ordered=ffFreezerStoredDinners(raw).map(ffFreezerRowValid).filter(Boolean).sort((a,b)=>Number(b.eaten===true)-Number(a.eaten===true)||a.day-b.day);
+   for(const row of ordered){
+     if(days.has(row.day)||recipes.has(row.batchId)&&recipes.get(row.batchId)!==row.recipeId)continue;
+     if(row.eaten!==true){
+       const batch=batches.get(row.batchId),qty=(used.get(row.batchId)||0)+row.people;
+       if(!batch||batch.name!==row.batchName||qty>batch.portions)continue;
+       used.set(row.batchId,qty);
+     }
+     recipes.set(row.batchId,row.recipeId);days.add(row.day);out.push(row);
+   }
+   return out.sort((a,b)=>a.day-b.day);
+ }
+ // Legacy single-row callers continue to work.
+ function ffFreezerDinnerValid(raw=state?.freezerDinner){return ffFreezerValidDinners(raw)[0]||null;}
+ function ffFreezerReserved(batchId,rows=ffFreezerValidDinners()){return rows.filter(x=>x.batchId===batchId&&x.eaten!==true).reduce((n,x)=>n+x.people,0);}
+ function ffFreezerPlanAvailable(){return !!state&&!!active&&!state.paydayBackup&&!basketReviewLocked()&&Number.isInteger(state.adults+state.children)&&state.adults+state.children>0&&ffFreezerValidDinners().length<state.plan.length;}
+ function ffFreezerMakeDinner(day,batchId){
+   if(!ffFreezerPlanAvailable()||!Number.isInteger(day)||day<0||day>=state.plan.length||ffCookOnceValidLinks().some(link=>link.from===day))return null;
+   const rows=ffFreezerValidDinners(),m=meal(day),people=state.adults+state.children;
+   if(rows.some(x=>x.day===day)||!ffCookOnceSourceValid(m)||rows.some(x=>x.batchId===batchId&&x.recipeId!==m.id))return null;
+   const batch=ffNormalizeFreezer(state.freezerMeals).find(x=>x.id===batchId&&x.portions-ffFreezerReserved(x.id,rows)>=people);
+   if(!batch)return null;
+   return {day,batchId:batch.id,batchName:batch.name,recipeId:m.id,ingredients:JSON.stringify(effectiveIngredients(m.i)),people,factor:pf(),generation:state.planGeneration,eaten:false};
+ }
+ function ffFreezerDinnerCost(candidate){
+   const existing=ffFreezerValidDinners(),proposed=[...existing,candidate];
+   if(!candidate||ffFreezerValidDinners(proposed).length!==proposed.length)return null;
+   const shop=selectedRetailer(),need={},linked=ffCookOnceValidLinks();
+   for(let i=0;i<state.plan.length;i++)add(need,ffCookOnceDayNeed(i,pf(),linked,proposed));
+   return {before:Math.round(hybridQuote(shop).total*100),after:Math.round(hybridQuote(shop,need,state.pantry).total*100),shop};
+ }
+ function ffRenderFreezerPlan(){
+   const day=document.getElementById('ffFreezerPlanDay'),batch=document.getElementById('ffFreezerPlanBatch'),out=document.getElementById('ffFreezerPlanOutput'),apply=document.getElementById('ffFreezerPlanApply'),undo=document.getElementById('ffFreezerPlanUndo'),eat=document.getElementById('ffFreezerPlanEat'),manage=document.getElementById('ffFreezerManageDay'),summary=document.getElementById('ffFreezerReservationList');
+   if(!day||!batch||!out||!apply||!undo||!eat||!manage||!summary||!state)return;
+   const rows=ffFreezerValidDinners(),available=ffFreezerPlanAvailable();
+   const oldDay=day.value,oldBatch=batch.value,oldManage=manage.value;
+   day.innerHTML='<option value="">Choose a planned dinner</option>'+state.plan.map((_,i)=>ffCookOnceSourceValid(meal(i))&&!rows.some(x=>x.day===i)&&!ffCookOnceValidLinks().some(x=>x.from===i)?'<option value="'+i+'">Day '+(i+1)+' · '+esc(meal(i).n)+'</option>':'').join('');
+   day.value=Array.from(day.options||[]).some(o=>o.value===oldDay)?oldDay:'';
+   batch.innerHTML='<option value="">Choose a frozen batch</option>'+ffNormalizeFreezer(state.freezerMeals).filter(x=>x.portions-ffFreezerReserved(x.id,rows)>=state.adults+state.children).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+(x.portions-ffFreezerReserved(x.id,rows))+' unreserved portions</option>').join('');
+   batch.value=Array.from(batch.options||[]).some(o=>o.value===oldBatch)?oldBatch:'';
+   manage.innerHTML='<option value="">Choose a reservation</option>'+rows.filter(x=>!x.eaten).map(x=>'<option value="'+x.day+'">Day '+(x.day+1)+' · '+esc(x.batchName)+'</option>').join('');
+   manage.value=Array.from(manage.options||[]).some(o=>o.value===oldManage)?oldManage:'';
+   manage.disabled=!active||!rows.some(x=>!x.eaten);
+   const selected=manage.value!==''?rows.find(x=>x.day===Number(manage.value)&&!x.eaten):null;
+   summary.innerHTML=rows.length?'<p><b>'+rows.length+' freezer dinner'+(rows.length===1?'':'s')+'</b></p><ul>'+rows.map(x=>'<li>Day '+(x.day+1)+' · '+esc(x.batchName)+' · '+x.people+' portions '+(x.eaten?'eaten':'reserved')+'</li>').join('')+'</ul><p class="small">Original dinner ingredients are excluded from the basket. Reserved portions stay in freezer stock until marked eaten.</p>':'<p class="small">No freezer dinners reserved.</p>';
+   day.disabled=batch.disabled=!available;undo.hidden=eat.hidden=!selected;undo.disabled=basketReviewLocked();eat.disabled=!active;apply.hidden=false;apply.disabled=true;
+   if(!available){out.textContent='Finish active shopping or restore a regular plan before adding more freezer dinners.';return;}
+   const candidate=day.value!==''&&batch.value?ffFreezerMakeDinner(Number(day.value),batch.value):null,cost=candidate?ffFreezerDinnerCost(candidate):null;
+   if(!cost){out.textContent='Choose a reviewed dinner and enough unreserved portions from an exact matching batch. A batch cannot be used for different recipes.';return;}
+   apply.disabled=false;const m=meal(candidate.day);
+   out.textContent='Confirm the frozen batch contains the complete dinner with the same ingredients and no substitutions: '+Object.keys(effectiveIngredients(m.i)).map(k=>P[k].n).join(', ')+'. '+money((cost.before-cost.after)/100)+' estimated reduction in the '+cost.shop+' ingredient basket; no checkout saving is guaranteed.';
+ }
+ function ffFreezerPlanApply(){
+   const day=document.getElementById('ffFreezerPlanDay'),batch=document.getElementById('ffFreezerPlanBatch');if(!day||!batch||day.value===''||!batch.value)return;
+   const candidate=ffFreezerMakeDinner(Number(day.value),batch.value),cost=ffFreezerDinnerCost(candidate);if(!candidate||!cost)return;
+   if(!window.confirm('Confirm this batch contains the entire selected dinner, with exact recipe ingredients, enough portions, safe storage and suitable product labels. Do not use it if storage or ingredients are uncertain. Reserve '+candidate.people+' portions?'))return;
+   ffFreezerSaveDinners([...ffFreezerValidDinners(),candidate]);budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Freezer dinner reserved and basket updated.');
+ }
+ function ffFreezerSelectedReservation(){const select=document.getElementById('ffFreezerManageDay');return select&&select.value!==''?ffFreezerValidDinners().find(x=>x.day===Number(select.value)&&!x.eaten):null;}
+ function ffFreezerPlanUndo(){
+   const link=ffFreezerSelectedReservation();if(!active||basketReviewLocked()||!link)return;
+   ffFreezerSaveDinners(ffFreezerValidDinners().filter(x=>x.day!==link.day));budgetRescuePreview=null;paydayPreview=null;calc();save();render();showToast('Reservation released. Original dinner ingredients restored.');
+ }
+ function ffFreezerPlanEat(){
+   const link=ffFreezerSelectedReservation();if(!active||!link||!window.confirm('Record these '+link.people+' portions as eaten? This deducts them from freezer stock.'))return;
+   const rows=ffFreezerValidDinners(),next=ffFreezerConsume(state.freezerMeals,link.batchId,link.people);if(!next)return;
+   state.freezerMeals=next;ffFreezerSaveDinners(rows.map(x=>x.day===link.day?{...x,eaten:true}:x));save();render();showToast('Freezer stock updated.');
+ }
+ {for(const [id,fn,event] of [['ffFreezerPlanDay',ffRenderFreezerPlan,'change'],['ffFreezerPlanBatch',ffRenderFreezerPlan,'change'],['ffFreezerManageDay',ffRenderFreezerPlan,'change'],['ffFreezerPlanApply',ffFreezerPlanApply,'click'],['ffFreezerPlanUndo',ffFreezerPlanUndo,'click'],['ffFreezerPlanEat',ffFreezerPlanEat,'click']]){const el=document.getElementById(id);if(el)el.addEventListener(event,fn);}}
+
+ function ffRenderFreezer(){
+   const out=document.getElementById('ffFreezerList'),summary=document.getElementById('ffFreezerSummary'),form=document.getElementById('ffFreezerForm');if(!out||!summary||!form)return;
+   const today=ffTodayKey(),rows=ffNormalizeFreezer(state.freezerMeals,today);
+   const frozen=document.getElementById('ffFreezerFrozen'),review=document.getElementById('ffFreezerReview');
+   frozen.max=today;if(!frozen.value)frozen.value=today;review.min=frozen.value;
+   form.querySelectorAll('input,button').forEach(el=>el.disabled=!active);
+   summary.textContent=rows.reduce((n,r)=>n+r.portions,0)+' individual portions in '+rows.length+' saved batch'+(rows.length===1?'':'es')+'. '+rows.filter(r=>r.review&&r.review<=today).length+' batch(es) due for a stock review.';
+   out.innerHTML=rows.map(r=>'<div class="ff-review-row"><div><b>'+esc(r.name)+'</b><div class="small">'+r.portions+' portion'+(r.portions===1?'':'s')+' · '+ffFreezerReserved(r.id)+' reserved · Frozen '+esc(r.frozen)+(r.review?' · '+(r.review<=today?'Review due ':'Review on ')+esc(r.review):'')+'</div></div><div><button class="soft" type="button" data-ff-freezer-use="'+esc(r.id)+'" '+(!active?'disabled':'')+'>Remove 1 portion</button> <button class="soft" type="button" data-ff-freezer-remove="'+esc(r.id)+'" '+(!active?'disabled':'')+'>Remove batch</button></div></div>').join('')||'<p class="small">No cooked portions logged yet.</p>';
+ }
+ {const form=document.getElementById('ffFreezerForm'),list=document.getElementById('ffFreezerList');if(form&&list){
+   form.addEventListener('submit',event=>{
+     event.preventDefault();if(!active)return;
+     const rows=ffNormalizeFreezer(state.freezerMeals),name=document.getElementById('ffFreezerName'),portions=document.getElementById('ffFreezerPortions'),frozen=document.getElementById('ffFreezerFrozen'),review=document.getElementById('ffFreezerReview');
+     const id='fz-'+(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+     const entry={id,name:name.value,portions:Number(portions.value),frozen:frozen.value,review:review.value||null};
+     if(rows.length>=100||!name.value.trim()||review.value&&(!ffDateKey(review.value)||review.value<frozen.value)||ffNormalizeFreezer([entry]).length!==1){showToast('Check the batch name, portion count and dates. Up to 100 batches can be stored.');return;}
+     state.freezerMeals=ffNormalizeFreezer([...rows,entry]);save();name.value='';portions.value='1';review.value='';ffRenderFreezer();ffRenderFreezerPlan();showToast('Cooked batch logged separately from the shopping basket.');
+   });
+   form.addEventListener('change',()=>{const f=document.getElementById('ffFreezerFrozen'),r=document.getElementById('ffFreezerReview');r.min=f.value;});
+   list.addEventListener('click',event=>{
+     if(!active)return;const use=event.target.closest?.('[data-ff-freezer-use]'),remove=event.target.closest?.('[data-ff-freezer-remove]');
+     const reserved=ffFreezerValidDinners().filter(x=>!x.eaten);if(reserved.some(x=>use?.dataset.ffFreezerUse===x.batchId||remove?.dataset.ffFreezerRemove===x.batchId)){showToast('Release the dinner reservation or mark it eaten before editing that batch.');return;}
+     if(use){const next=ffFreezerConsume(state.freezerMeals,use.dataset.ffFreezerUse,1);if(!next)return;state.freezerMeals=next;}
+     else if(remove){if(!window.confirm('Remove this batch from your freezer log?'))return;state.freezerMeals=ffNormalizeFreezer(state.freezerMeals).filter(x=>x.id!==remove.dataset.ffFreezerRemove);}
+     else return;save();ffRenderFreezer();ffRenderFreezerPlan();
+   });
+ }}
+ // Receipt-period analysis uses entered amounts, not inferred savings or a payment ledger.
+ function ffReceiptPeriod(rows,days,today=ffTodayKey()){
+   if(![30,90].includes(days)||!ffDateKey(today))return null;
+   const end=Date.parse(today+'T00:00:00Z'),start=end-(days-1)*86400000;
+   const valid=normaliseReceipts(rows).filter(r=>{const day=ffDateKey(r.date.slice(0,10));if(!day)return false;const stamp=Date.parse(day+'T00:00:00Z');return stamp>=start&&stamp<=end;});
+   const sum=valid.reduce((s,r)=>({actual:s.actual+r.actual,budget:s.budget+r.budget,estimate:s.estimate+r.estimate}),{actual:0,budget:0,estimate:0});
+   return {...sum,count:valid.length,budgetDifference:sum.budget-sum.actual,estimateDifference:sum.estimate-sum.actual,mean:valid.length?Math.round(sum.actual/valid.length):null};
+ }
+ function ffRenderPlusReceiptInsights(){
+   const out=document.getElementById('ffPlusReceiptInsights'),period=document.getElementById('ffPlusReceiptPeriod');if(!out||!period)return;
+   const allowed=!!state&&!!active&&FAREFULLY_FEATURES.available&&FAREFULLY_FEATURES.plus===true;
+   period.disabled=!allowed;out.textContent='';
+   if(!allowed){out.textContent='Plus unlocks a 30- and 90-day view of your entered shopping totals. Your individual checkout records remain free.';return;}
+   const days=Number(period.value),r=ffReceiptPeriod(state.receiptHistory,days);
+   if(!r?.count){out.textContent='No final checkout totals recorded in this period. Use the shopping trolley to record them.';return;}
+   const delta=(n,label)=>n===0?'Matches '+label:money(Math.abs(n)/100)+(n>0?' below ':' above ')+label;
+   out.innerHTML='<p><b>'+money(r.actual/100)+'</b> entered across '+r.count+' recorded shop'+(r.count===1?'':'s')+' · last '+days+' days</p><div class="ff-review-row"><span>Average recorded shop</span><b>'+money(r.mean/100)+'</b></div><div class="ff-review-row"><span>Combined starting budgets '+money(r.budget/100)+'</span><b>'+esc(delta(r.budgetDifference,'budget'))+'</b></div><div class="ff-review-row"><span>Combined starting estimates '+money(r.estimate/100)+'</span><b>'+esc(delta(r.estimateDifference,'estimate'))+'</b></div><p class="small">Based only on saved checkout records (up to 52), which may not cover every shop. A budget underspend is not proof that Farefully saved that amount. Membership cost is not deducted; your actual subscription or gift status may differ.</p>';
+ }
+ {const period=document.getElementById('ffPlusReceiptPeriod');if(period)period.addEventListener('change',ffRenderPlusReceiptInsights);}
+
 function renderPantryHighlights(){
   const el=document.getElementById('pantryHighlights');if(!el)return;
   const icons={Produce:'🥕',Dairy:'🥛',Meat:'🍗',Fish:'🐟',Frozen:'❄️',Bakery:'🍞','Plant protein':'🌱','Dairy alternatives':'🌿',Cupboard:'🥫',Breakfast:'🥣',Snacks:'🍎'};
@@ -1846,10 +2129,11 @@ function cupboardMealQuote(m,retailer=selectedRetailer(),stock=state.pantry){
  }
  return {id:m.id,name:m.n,time:m.t,covered,count:ingredients.length,missing,total,fit:fitScore(m)};
 }
-function cupboardMealOptions(maxPennies){
+function cupboardMealOptions(maxPennies,useFirst=''){
  if(!Number.isSafeInteger(maxPennies)||maxPennies<0)return [];
  const shop=selectedRetailer();
- return allDinners().map(m=>cupboardMealQuote(m,shop)).filter(x=>x&&x.total<=maxPennies)
+ if(useFirst&&(!P[useFirst]||!(Number(state.pantry[useFirst])>0)))return [];
+ return allDinners().filter(m=>!useFirst||Number(effectiveIngredients(m.i)[useFirst])>0).map(m=>cupboardMealQuote(m,shop)).filter(x=>x&&x.total<=maxPennies)
   .sort((a,b)=>a.total-b.total||b.covered/b.count-a.covered/a.count||b.fit-a.fit||a.time-b.time||a.name.localeCompare(b.name));
 }
 function renderCupboardMeals(){
@@ -1858,13 +2142,16 @@ function renderCupboardMeals(){
  if(!state.setupComplete||!state.dietComplete||!state.tasteComplete){out.textContent='Finish household setup so meals respect your dietary needs and preferences.';return}
  const cash=actualPennies(limit.value);
  if(cash===null){out.textContent='Enter a valid top-up budget, including £0 if you cannot spend anything.';return}
- const choices=cupboardMealOptions(cash);
- if(!choices.length){out.textContent='No suitable dinner found within this top-up estimate. Check the quantities in your pantry, or try a different limit. No dietary exclusions have been relaxed.';return}
+ const first=document.getElementById('ffUseFirstIngredient');let useFirst='';
+ if(first){const keys=Object.keys(state.pantry||{}).filter(k=>P[k]&&Number(state.pantry[k])>0).sort((a,b)=>P[a].n.localeCompare(P[b].n));const previous=first.value;first.innerHTML='<option value="">Any pantry ingredient</option>'+keys.map(k=>'<option value="'+esc(k)+'">'+esc(P[k].n)+' · '+esc(fmtQty(k,state.pantry[k]))+'</option>').join('');first.value=keys.includes(previous)?previous:'';useFirst=first.value;}
+ const choices=cupboardMealOptions(cash,useFirst);
+ if(!choices.length){out.textContent='No suitable dinner found for the selected ingredient and top-up estimate. Check pantry quantities or change the filter or budget. No dietary exclusions have been relaxed.';return}
  out.innerHTML='<p class="small">'+choices.length+' suitable dinner option(s) · showing up to 10 · '+esc(selectedRetailer())+' modelled pack prices</p>'+choices.slice(0,10).map(x=>{
  const missing=x.missing.map(y=>esc(P[y.id].n)+' — need '+esc(fmtQty(y.id,y.short))+'; buy '+y.packs+' × '+esc(shoppingPackLabel(y.id,P[y.id].pack,P[y.id].u))+' ('+money(y.line/100)+')').join('</li><li>');
  return '<div style="padding:12px 0;border-top:1px solid #e5ede4"><b>'+esc(x.name)+'</b><div class="small">'+x.time+' min · '+x.covered+' of '+x.count+' ingredients fully covered</div><p style="font-weight:750;margin:5px 0">'+(x.total===0?'£0 estimated top-up · all listed ingredients covered':money(x.total/100)+' estimated top-up')+'</p>'+(missing?'<details><summary>Missing ingredients and packs</summary><ul><li>'+missing+'</li></ul></details>':'')+'<button type="button" class="soft" style="margin-top:7px" data-ff-action="open-cupboard-recipe" data-meal-id="'+esc(x.id)+'">View recipe</button></div>';
  }).join('');
 }
+{const useFirst=document.getElementById('ffUseFirstIngredient');if(useFirst)useFirst.addEventListener('change',renderCupboardMeals);}
 function openCupboardRecipe(id){
  const m=allDinners().find(x=>x.id===id);
  if(!m||hardBlocked(m)){showToast('This recipe is no longer suitable. Check your pantry options again.');return}
@@ -2281,8 +2568,7 @@ function plusShopWeekNeeds(){
   const weeks=[{},{}],factor=pf();
   for(let day=0;day<14;day++){
     const target=weeks[day<7?0:1];
-    const choices=[slotFor(breakfast,day),slotFor(lunch,day),slotFor(snacks,day),meal(day)];
-    choices.forEach(m=>{if(m?.i)add(target,effectiveIngredients(m.i),factor)});
+    add(target,ffCookOnceDayNeed(day,factor));
   }
   const all=new Set([...Object.keys(weeks[0]),...Object.keys(weeks[1])]);
   return [...all].filter(id=>P[id]&&Number(P[id].pack)>0).slice(0,160).map(id=>({
@@ -2533,9 +2819,9 @@ function recipeMethodGuidance(raw,m){
 let viewedRecipeId=null,viewedRecipeProfile=null;
 function openRecipe(i){
   if(i<0||i>=state.plan.length)return;
-  recipeIndex=i;showRecipe(meal(i));
+  recipeIndex=i;showRecipe(meal(i),i);
 }
-function showRecipe(m){
+function showRecipe(m,planDay=null){
   if(!m)return;
   viewedRecipeId=m.id;viewedRecipeProfile=active;
   const current=document.querySelector('.screen.active');
@@ -2554,8 +2840,11 @@ function showRecipe(m){
   document.getElementById('recipeCost').textContent=money(cost(m)/(state.adults+state.children))+' per person';document.getElementById('recipeMatch').textContent=householdFit(m).icon+' '+householdFit(m).label;
   const explanation=document.getElementById('recipeFitDetails');
   if(explanation)explanation.innerHTML=householdFitExplanation(m,true);
-  const prep=document.getElementById('recipePrep'),prepHtml=prepDetail(m)+offerBadge(m);prep.innerHTML=prepHtml;prep.classList.toggle('show',!!prepHtml);
-  const f=pf();
+  const frozenDinner=planDay!==null&&ffFreezerValidDinners().some(x=>x.day===planDay);
+  const doubleBatch=planDay!==null&&ffCookOnceValidLinks().some(x=>x.from===planDay);
+  if(doubleBatch)document.getElementById('recipePeople').textContent=(state.adults+state.children)+' people × 2 meals';
+  const prep=document.getElementById('recipePrep'),prepHtml=prepDetail(m)+offerBadge(m)+(frozenDinner?'<p><b>From your freezer.</b> This dinner is allocated from saved portions. The original ingredients and method below are reference only; do not buy or cook them again. Defrost safely and reheat only once until steaming hot throughout. If already eaten, no further preparation is needed.</p>':'')+(doubleBatch?'<p><b>Cook two household batches.</b> Ingredient quantities below include both. Follow the original method in two batches if necessary; serve one and refrigerate the other within two hours for tomorrow’s lunch.</p>':'');prep.innerHTML=prepHtml;prep.classList.toggle('show',!!prepHtml);
+  const f=pf()*(doubleBatch?2:1);
   const recipeIng=effectiveIngredients(m.i);
   document.getElementById('recipeIngredients').innerHTML=Object.entries(recipeIng).map(([k,q])=>{
     const needed=q*f,have=Math.max(0,state.pantry[k]||0),original=Object.keys(m.i).find(x=>adaptIngredient(x)===k&&x!==k);
@@ -2814,6 +3103,7 @@ async function cloudRefreshFeatureAccess(){
   farefullyUpdatePaidControls();
 }
 function farefullyUpdatePaidControls(){
+  ffRenderPlusReceiptInsights();
   const panel=document.getElementById('plusBasketPanel');
   const note=document.getElementById('plusBasketUpsell');
   if(panel){
