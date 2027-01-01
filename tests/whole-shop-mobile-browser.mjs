@@ -15,7 +15,7 @@ try{
    if(u.origin!=='http://farefully.test')return route.abort();
    if(u.pathname==='/app/')return route.fulfill({contentType:'text/html',body:html});
    if(u.pathname==='/app/app.js')return route.fulfill({contentType:'text/javascript',body:app});
-   if(['/app/onboarding-polish.css','/app/onboarding-polish.js','/app/nutrition-data.js','/app/family-kitchen.css'].includes(u.pathname)){
+   if(['/app/onboarding-polish.css','/app/onboarding-polish.js','/app/nutrition-data.js','/app/family-kitchen.css','/app/fridge-rescue.js','/app/fridge-rescue.css','/app/cook-once.mjs'].includes(u.pathname)){
      return route.fulfill({contentType:u.pathname.endsWith('.css')?'text/css':'text/javascript',body:readFileSync(new URL('..'+u.pathname,import.meta.url),'utf8')});
    }
    return route.abort();
@@ -42,6 +42,15 @@ try{
    state.setupComplete=state.tasteComplete=state.dietComplete=true;
    state.checked={};state.plan=D.filter(m=>!hardBlocked(m)).slice(0,7).map(m=>m.id);state.days=7;state.budget=100;state.extrasAllowance=10;calc();renderPayday();
   });
+  // The manual fridge/pantry rescue is actionable; AI must remain unavailable until launch gates pass.
+  await page.evaluate(()=>{state.pantry.eggs=6;calc();render();go('home');});
+  assert.match(await page.locator('#ffHomeFoodSummary').innerText(),/1 pantry ingredient saved/);
+  await page.locator('#ffManualRescueHome').click();
+  assert.equal(await page.locator('#cupboardMealPanel').isVisible(),true);
+  assert.equal(await page.locator('#fridgeRescuePanel').isHidden(),true);
+  await page.locator('#ffUseFirstIngredient').selectOption('eggs');
+  assert.equal(await page.locator('#ffUseFirstIngredient').inputValue(),'eggs');
+  await page.evaluate(()=>{delete state.pantry.eggs;calc();render();go('basket');renderPayday();});
   const regular=await page.evaluate(()=>JSON.stringify([state.plan,state.days,state.budget,state.extrasAllowance]));
   const payday=page.locator('#paydayPanel');
   await payday.locator('#paydayDays').selectOption('3');

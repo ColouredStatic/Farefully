@@ -27,7 +27,7 @@ try{
   return route.abort();
  });
  await page.goto('http://farefully.test/');
- assert.equal(await page.locator('h1').innerText(),'Proper family dinners. Smarter food budgets.');
+ assert.equal(await page.locator('h1').innerText(),'Make more of the food you have. Make your budget go further.');
  const showcase=page.locator('.foodshowcase .foodcard img');
  assert.equal(await showcase.count(),4);
  for(const img of await showcase.all()){await img.evaluate(e=>{e.loading='eager'});await img.scrollIntoViewIfNeeded();const src=await img.getAttribute('src');await page.waitForFunction(url=>Array.from(document.images).some(e=>e.getAttribute('src')===url&&e.complete&&e.naturalWidth>0),src,{timeout:10000});}
